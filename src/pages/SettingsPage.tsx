@@ -5,6 +5,7 @@ import { ProfileSettings } from '../components/ProfileSettings';
 import { Segmented } from '../components/Segmented';
 import { SyncSettings } from '../components/SyncSettings';
 import { useToast } from '../components/Toast';
+import { UpdateSettings } from '../components/UpdateSettings';
 import licenses from '../generated/licenses.json';
 import { LANGUAGE_NAMES } from '../i18n';
 import { todayISO } from '../lib/dates';
@@ -160,6 +161,8 @@ export function SettingsPage() {
         </section>
 
         <SyncSettings />
+
+        <UpdateSettings />
 
         <section className="card" aria-labelledby="about-title">
           <h2 className="card-title" id="about-title">{t('about.title')}</h2>

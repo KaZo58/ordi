@@ -62,9 +62,12 @@ Ordi is also available as an Android app for version 8.0 and newer. It is not in
 1. On your phone, open the [latest release](https://github.com/KaZo58/ordi/releases/latest) and download
    the file `ordi-<version>.apk`.
 2. Open it. Android asks once whether your browser may install apps from this source; allow it.
-3. To update, install the newer file over the old one. Your entries are kept.
+3. To update, install the newer file over the old one. Your entries are kept. The app can look for new
+   versions under **Settings > App updates**, on request or once a day.
 
-The app needs no permissions except internet access, which it only uses for your own sync server.
+The app needs no permissions except internet access, which it only uses for
+your own sync server and, if you want, to look for updates on GitHub. The automatic check is off by
+default.
 Android's automatic cloud backup is switched off for Ordi, so your entries stay on the phone. Use the
 JSON backup in the settings, or your own server, before you change phones.
 

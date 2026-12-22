@@ -382,6 +382,7 @@ a {
   font-weight: 600;
   font-size: 15px;
   white-space: nowrap;
+  text-decoration: none;
   flex: none;
 }
 
@@ -1448,6 +1449,29 @@ textarea.input {
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+.update-notice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 16px;
+  padding: 8px 8px 12px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.update-notice p { font-weight: 600; }
+.update-notice .btn { grid-row: 2; justify-self: start; }
+
+@media (min-width: 520px) {
+  .update-notice { grid-template-columns: 1fr auto auto; padding-bottom: 8px; }
+  .update-notice .btn { grid-row: auto; }
+}
+
+.field-hint + .switch-row,
+.button-row + .switch-row { margin-top: 16px; }
 
 /* ---------- Toast ---------- */
 

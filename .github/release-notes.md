@@ -1,12 +1,16 @@
 Ordi keeps your contracts, insurance policies and subscriptions in one place: what you pay each month, and when you have to cancel.
 
+## New in 0.5
+
+- **Update check in the Android app**: look for a new version under Settings > App updates, or turn on the automatic check once a day. It is off by default, because it contacts GitHub.
+
 ## New in 0.4
 
 - **Profiles**: keep entries for different people or homes apart, for example your parents or a second household.
 - **Accounts instead of an access token**: sign in with a name and password. One server can have several accounts. The administrator creates them with a random password and can reset it.
 - Devices stay signed in until you sign out.
 
-**Updating your own server:** your entries move to the account `admin`, and your access token becomes its password. Connected devices stay connected. Please change the password afterwards, and update the app on all your devices.
+**Updating your own server from 0.3 or older:** your entries move to the account `admin`, and your access token becomes its password. Connected devices stay connected. Please change the password afterwards, and update the app on all your devices.
 
 ## Android
 

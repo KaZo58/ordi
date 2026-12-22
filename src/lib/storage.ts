@@ -125,6 +125,7 @@ function sanitizeSettings(raw: unknown): Settings {
     language: oneOf(r.language, LANGUAGES) ?? DEFAULT_SETTINGS.language,
     currency: currency ?? DEFAULT_SETTINGS.currency,
     profile: text(r.profile, 64) ?? DEFAULT_SETTINGS.profile,
+    checkUpdates: r.checkUpdates === true,
   };
 }
 

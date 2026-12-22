@@ -77,6 +77,8 @@ export interface Settings {
   currency: string;
   /** Profile shown on this device: an id or `ALL_PROFILES`. */
   profile: string;
+  /** Android app: look for a new version on GitHub once a day. */
+  checkUpdates: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -84,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'en',
   currency: 'EUR',
   profile: DEFAULT_PROFILE,
+  checkUpdates: false,
 };
 
 export const CURRENCIES: readonly string[] = [

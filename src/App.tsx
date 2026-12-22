@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { EntryEditor } from './components/EntryEditor';
 import { Nav } from './components/Nav';
 import { ToastProvider } from './components/Toast';
+import { UpdateNotice } from './components/UpdateNotice';
 import { applyTheme, resolveTheme } from './lib/platform';
 import { useRoute } from './lib/router';
 import { ListPage } from './pages/ListPage';
@@ -42,6 +43,7 @@ export function App() {
       <div className="shell">
         <Nav page={route.page} />
         <main className="main">
+          {route.page === 'overview' && <UpdateNotice />}
           {route.page === 'overview' && <OverviewPage />}
           {route.page === 'settings' && <SettingsPage />}
           {route.page !== 'overview' && route.page !== 'settings' && (
