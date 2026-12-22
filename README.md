@@ -19,11 +19,17 @@
 
 ![Overview on a desktop screen: monthly costs, costs by category and upcoming deadlines](docs/screenshots/desktop-overview.png)
 
-| Overview | Insurance, dark theme | Subscriptions, black theme | Edit an entry |
-| :---: | :---: | :---: | :---: |
-| ![Overview on a phone](docs/screenshots/phone-overview.png) | ![List of insurance policies with cancellation dates](docs/screenshots/phone-insurance.png) | ![List of subscriptions on a pure black background](docs/screenshots/phone-subscriptions.png) | ![Form for editing an electricity contract](docs/screenshots/phone-edit.png) |
+<p align="center">
+  <img src="docs/screenshots/phone-overview.png" width="23%" alt="Overview on a phone, light theme">
+  <img src="docs/screenshots/phone-insurance.png" width="23%" alt="List of insurance policies with cancellation dates, dark theme">
+  <img src="docs/screenshots/phone-subscriptions.png" width="23%" alt="List of subscriptions, pure black theme">
+  <img src="docs/screenshots/phone-edit.png" width="23%" alt="Form for editing an electricity contract">
+</p>
 
-<sub>The screenshots show the fictional sample data that comes with the app.</sub>
+<p align="center">
+  <sub>Overview (light), insurance (dark), subscriptions (black) and editing an entry.<br>
+  The screenshots show the fictional sample data that comes with the app.</sub>
+</p>
 
 ## Features
 
