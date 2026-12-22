@@ -1,0 +1,264 @@
+<p align="center">
+  <img src="public/icon.svg" width="88" alt="">
+</p>
+
+<h1 align="center">Ordi</h1>
+
+<p align="center">
+  Your <strong>contracts, insurance policies and subscriptions</strong> in one place:<br>
+  what you pay each month, and when you have to cancel.
+</p>
+
+<p align="center">
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#sync-with-your-own-server">Host it yourself</a> ·
+  <a href="#building-the-android-app">Android</a> ·
+  <a href="#made-with-ai">Made with AI</a> ·
+  <a href="#credits">Credits</a>
+</p>
+
+![Overview on a desktop screen: monthly costs, costs by category and upcoming deadlines](docs/screenshots/desktop-overview.png)
+
+| Overview | Insurance, dark theme | Subscriptions, black theme | Edit an entry |
+| :---: | :---: | :---: | :---: |
+| ![Overview on a phone](docs/screenshots/phone-overview.png) | ![List of insurance policies with cancellation dates](docs/screenshots/phone-insurance.png) | ![List of subscriptions on a pure black background](docs/screenshots/phone-subscriptions.png) | ![Form for editing an electricity contract](docs/screenshots/phone-edit.png) |
+
+<sub>The screenshots show the fictional sample data that comes with the app.</sub>
+
+## Features
+
+- **Three categories**, each with its own types: contracts (electricity, gas, internet, …),
+  insurance (legal protection, health, liability, …) and subscriptions (Netflix, Prime Video,
+  Google One, …). Anything that is missing can be added as a custom type.
+- **Overview**: monthly and yearly cost, the split by category, your most expensive entries,
+  and upcoming cancellation deadlines, renewals and payments.
+- **Deadlines worked out for you** from the end of the term, the notice period and the
+  renewal period.
+- **Three themes**: light, dark and pure black (for OLED screens), or follow the system.
+- **English by default**, German included. More languages are one file each.
+- **Private by design**: no account, no tracking, no ads. Data stays on the device and can be
+  exported and imported as a JSON backup.
+- **Optional sync with your own server**: keep phone and website in sync through a small Ordi
+  server that you host yourself. There is no central server; everyone runs their own.
+
+Ordi runs as a **website** that can be installed as an app from the browser. The same code also
+builds a native **Android app**. There is no ready-made APK yet, and the Android build has not
+been tested on a real phone so far.
+
+Ordi shows deadlines when you open it. It does not send notifications.
+
+## Getting started
+
+Requirements: [Node.js](https://nodejs.org) 22.12 or newer. Download or clone this repository, then
+run this in its folder:
+
+```sh
+npm install
+npm run dev        # start the app at http://localhost:5173
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server with live reload |
+| `npm run build` | Type-check and build the website into `dist/` |
+| `npm run preview` | Serve the built website locally |
+| `npm test` | Run the unit tests |
+| `npm run server` | Start the sync server (serves `dist/` too, if built) |
+| `npm run licenses` | Regenerate the open-source licence list |
+| `npm run icons` | Regenerate the app icons from the artwork in `scripts/generate-icons.mjs` |
+| `npm run android:sync` | Build the website and copy it into the Android project |
+| `npm run android:open` | Open the Android project in Android Studio |
+
+## Publishing the website
+
+`npm run build` produces a static site in `dist/`. Upload that folder to any static host
+(GitHub Pages, Netlify, Cloudflare Pages, your own web space). It works from any path, needs no
+server-side code, and must be served over HTTPS for the "install app" option and offline use.
+
+## Building the Android app
+
+The Android app is the same web app inside a native shell
+([Capacitor](https://capacitorjs.com)). The project lives in `android/`.
+
+1. Install [Android Studio](https://developer.android.com/studio) (it brings the Android SDK).
+2. Run `npm run android:sync`, then `npm run android:open`.
+3. In Android Studio, press **Run** to start the app on a phone or an emulator, or use
+   **Build > Generate Signed App Bundle / APK** for a release build.
+
+Before the first public release, choose your own application id. It is permanent once an app
+is published. Change `appId` in `capacitor.config.ts`, `namespace` and `applicationId` in
+`android/app/build.gradle`, the two ids in `android/app/src/main/res/values/strings.xml`, and
+the package of `MainActivity.java` (including its folder).
+
+Android requires version 8.0 (API 26) or newer.
+
+## Sync with your own server
+
+Ordi has no central server. If you want the same data on your phone and on the website, you run
+a small Ordi server for yourself. It stores your entries in one file and also serves the
+website, so one server gives you both.
+
+### 1. Start the server
+
+**With Docker** (recommended):
+
+```sh
+docker compose up -d
+docker compose logs ordi     # shows the access token after the first start
+```
+
+**Without Docker** (Node.js 22.12 or newer):
+
+```sh
+npm install
+npm run build
+npm run server               # prints the access token on the first start
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8080` | Port to listen on |
+| `HOST` | `0.0.0.0` | Address to listen on |
+| `DATA_DIR` | `./data` (`/data` in Docker) | Where the data and the token are kept |
+| `ORDI_TOKEN` | generated | Access token, at least 16 characters. When not set, one is generated once and stored in `DATA_DIR/token.txt` |
+
+### 2. Make it reachable over HTTPS
+
+The Android app only connects over HTTPS. Two simple ways:
+
+- **Only for you, not on the public internet:** install [Tailscale](https://tailscale.com) on the
+  server and your phone, then run `tailscale serve --bg 8080` on the server. Your server is then
+  reachable at `https://<machine>.<tailnet>.ts.net` from your own devices only.
+- **Public address with your own domain:** put a reverse proxy in front of it. With
+  [Caddy](https://caddyserver.com), which gets the certificate automatically, the whole
+  configuration is:
+
+  ```
+  ordi.example.com {
+      reverse_proxy localhost:8080
+  }
+  ```
+
+### 3. Connect your devices
+
+Open the website from your server (or any copy of Ordi, including the Android app), go to
+**Settings > Sync**, enter the server address and the access token, and press **Connect**. Do the
+same on every device. Entries already on a device are merged with those on the server.
+
+From then on, changes are sent a moment after you make them, and each device fetches news when
+it starts, when it comes back to the foreground and every few minutes. If the same entry is
+changed on two devices, the later change wins; deletions are synced too.
+
+### Good to know
+
+- The access token is the only protection: keep it secret and long. Anyone with the address and
+  the token can read and change your entries. To change it, set a new `ORDI_TOKEN` (or delete
+  `token.txt` and restart) and reconnect your devices.
+- Back up the data folder (`ordi-data.json`) like any other file. The JSON backup in the app
+  still works as before.
+- Settings such as theme, language and currency stay per device.
+- Device clocks should be roughly correct, because the newest change wins.
+
+## Project layout
+
+```
+src/
+  data/catalog.ts     the selectable types per category
+  data/sample.ts      fictional sample data for new users
+  i18n/               translations (en.ts is the source, de.ts must have the same keys)
+  lib/calc.ts         costs, terms, deadlines, upcoming events
+  lib/dates.ts        calendar-date maths
+  lib/storage.ts      saving, loading and validating data and backups
+  lib/platform.ts     differences between browser and Android
+  lib/sync.ts         talking to the sync server
+  state/sync.tsx      when to sync
+  state/store.tsx     app state
+  components/, pages/ the user interface
+  styles.css          all styling, including the three themes
+public/               icon, web app manifest, service worker
+scripts/              licence list, icon and test helpers
+server/               the self-hosted sync server (Node.js, no dependencies)
+shared/merge.js       merge rules used by both the app and the server
+docs/screenshots/     the pictures in this README
+android/              the Android project (generated by Capacitor, then customised)
+```
+
+### Adding a type
+
+Add an entry to the right list in `src/data/catalog.ts`. A generic type needs an id, an icon
+and a translation named `type.<id>` in every file in `src/i18n/`. A named service is added with
+the `brand(...)` helper and is shown as plain text.
+
+### Adding a language
+
+Copy `src/i18n/de.ts`, translate the values, and register the language in `src/i18n/index.ts`
+and in `LANGUAGES` in `src/types.ts`. TypeScript reports any key that is missing.
+
+## Made with AI
+
+Ordi was built with [Claude](https://claude.com), the AI model by
+[Anthropic](https://www.anthropic.com), working in
+[Claude Code](https://claude.com/claude-code). The models used were Claude Fable 5.2,
+Claude Opus 5.5 and Claude Opus 5.6.
+
+- **KaZo** came up with the idea, set the requirements, made the product decisions
+  and runs the app.
+- **Claude** wrote the source code, the tests, the English and German texts, the app icon and this
+  documentation.
+
+The calculations, the backup format, the merge rules and the sync server have automated tests
+(`npm test`). Even so, AI-written code can contain mistakes. Please check important dates against
+your contract, and look at the code yourself before you put a server on the public internet.
+
+## Credits
+
+Ordi stands on the work of many open-source projects. Thank you to everyone who maintains them.
+
+**Part of the app**
+
+| Project | Used for | Licence |
+| --- | --- | --- |
+| [React](https://react.dev) | User interface | MIT |
+| [Lucide](https://lucide.dev) | All icons except the Ordi icon; some are derived from [Feather](https://feathericons.com) | ISC, Feather icons MIT |
+| [Capacitor](https://capacitorjs.com) with the Filesystem and Share plugins | Android app, saving and sharing backups | MIT |
+| [tslib](https://github.com/Microsoft/tslib) | Helper code used by Capacitor | 0BSD |
+| [AndroidX](https://developer.android.com/jetpack/androidx), [Apache Cordova](https://cordova.apache.org), [Kotlin](https://kotlinlang.org) | Android app only | Apache-2.0 |
+
+**Used to build and run it**
+
+| Project | Used for | Licence |
+| --- | --- | --- |
+| [TypeScript](https://www.typescriptlang.org) | Language and type checks | Apache-2.0 |
+| [Vite](https://vite.dev) with its React plugin | Development server and build | MIT |
+| [Vitest](https://vitest.dev) | Tests | MIT |
+| [sharp](https://sharp.pixelplumbing.com) | Drawing the app icons | Apache-2.0 (its libvips library: LGPL-3.0-or-later) |
+| [Node.js](https://nodejs.org) | Build tools and sync server | MIT |
+| [Gradle](https://gradle.org) | Android build; its wrapper is included in `android/` | Apache-2.0 |
+| [Docker](https://www.docker.com) | Optional way to run the server | |
+
+The exact versions, copyright notices and licence texts of the npm packages inside the app are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and in the app under
+**Settings > Open-source licences**. Both are generated from the installed packages by
+`npm run licenses`, which runs automatically before every build.
+
+Ordi loads no web fonts and uses no stock images. The Ordi icon was made for this project.
+
+### Trademarks
+
+Names of third-party services that can be selected in the app are trademarks of their
+respective owners. They appear as plain text only, to describe which service an entry refers
+to. Ordi does not use their logos; every type is shown with a generic Lucide icon. The names of the
+tools listed above, and Claude and Anthropic, are trademarks of their owners as well. Ordi is not
+affiliated with, sponsored by or endorsed by any of these companies.
+
+## Disclaimer
+
+Deadlines are calculated from the dates you enter and are only a reminder. Ordi does not give
+legal or financial advice. Always check the terms of your contract.
+
+## Licence
+
+Ordi is free software under the [MIT licence](LICENSE), © 2026 KaZo. You may use, change and share
+it, also commercially, as long as the copyright and licence notice stays with it.
+
+The open-source software used by Ordi keeps its own licences, see [Credits](#credits).

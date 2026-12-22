@@ -1,0 +1,20 @@
+# Runs your own Ordi server: the web app plus sync for your devices.
+#   docker compose up -d
+#   docker compose logs ordi      (shows the access token after the first start)
+#
+# Put it behind HTTPS (see README.md) before connecting the Android app.
+
+services:
+  ordi:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ordi-data:/data
+    # Optional: set your own token (at least 16 characters) instead of a generated one.
+    # environment:
+    #   ORDI_TOKEN: "replace-with-a-long-random-token"
+
+volumes:
+  ordi-data:

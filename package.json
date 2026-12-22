@@ -1,0 +1,39 @@
+{
+  "name": "ordi",
+  "private": true,
+  "version": "0.2.0",
+  "license": "MIT",
+  "description": "Ordi - keep track of your contracts, insurance policies and subscriptions. Local-first, free, for web and Android.",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run licenses && vite",
+    "build": "npm run licenses && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/test.mjs",
+    "typecheck": "tsc --noEmit",
+    "licenses": "node scripts/generate-licenses.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "server": "node server/index.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

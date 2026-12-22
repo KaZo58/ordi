@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown behind the splash icon and behind the web view until the app has painted.
+         Matches the page background of the light theme (see src/styles.css). -->
+    <color name="app_background">#F9F9F9</color>
+</resources>

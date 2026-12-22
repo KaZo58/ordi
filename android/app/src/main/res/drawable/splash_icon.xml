@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ordi mark for the Android splash screen. Original artwork for this project.
+     Only the middle two thirds of a splash icon are visible, hence the scale. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:pivotX="32"
+        android:pivotY="32"
+        android:scaleX="0.62"
+        android:scaleY="0.62">
+        <path
+            android:fillColor="#338CED"
+            android:pathData="M18,16h28a4,4 0,0 1,0 8h-28a4,4 0,0 1,0 -8z" />
+        <path
+            android:fillColor="#E76624"
+            android:pathData="M18,28h18a4,4 0,0 1,0 8h-18a4,4 0,0 1,0 -8z" />
+        <path
+            android:fillColor="#00A888"
+            android:pathData="M18,40h10a4,4 0,0 1,0 8h-10a4,4 0,0 1,0 -8z" />
+    </group>
+</vector>
