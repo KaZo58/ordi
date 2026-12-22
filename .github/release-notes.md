@@ -1,5 +1,13 @@
 Ordi keeps your contracts, insurance policies and subscriptions in one place: what you pay each month, and when you have to cancel.
 
+## New in 0.4
+
+- **Profiles**: keep entries for different people or homes apart, for example your parents or a second household.
+- **Accounts instead of an access token**: sign in with a name and password. One server can have several accounts. The administrator creates them with a random password and can reset it.
+- Devices stay signed in until you sign out.
+
+**Updating your own server:** your entries move to the account `admin`, and your access token becomes its password. Connected devices stay connected. Please change the password afterwards, and update the app on all your devices.
+
 ## Android
 
 Download the file `ordi-<version>.apk` below, open it on your phone and allow the installation. It needs Android 8.0 or newer. To update, install the new file over the old one; your entries are kept.
@@ -16,4 +24,4 @@ docker run -d --name ordi --restart unless-stopped \
 docker logs ordi
 ```
 
-The log shows the access token for connecting your devices. Put the server behind HTTPS before you use it with the Android app, see the README.
+The log shows the name and password of the first account. Put the server behind HTTPS before you use it with the Android app, see the README.

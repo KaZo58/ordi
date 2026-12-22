@@ -38,11 +38,12 @@ describe('backup', () => {
     autoRenew: true, status: 'active', createdAt: 'x', updatedAt: 'y',
   };
 
-  it('round-trips entries', () => {
+  it('round-trips entries and profiles', () => {
+    const profile = { id: 'p1', name: 'Parents', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
     const clean = sanitizeEntry(entry);
     expect(clean).not.toBeNull();
-    const json = serializeBackup({ entries: [clean!], deleted: {}, settings: DEFAULT_SETTINGS });
-    expect(parseBackup(json)).toEqual([clean]);
+    const json = serializeBackup({ entries: [clean!], profiles: [profile], settings: DEFAULT_SETTINGS });
+    expect(parseBackup(json)).toEqual({ entries: [clean], profiles: [profile] });
   });
 
   it('drops broken entries and repairs bad fields', () => {
@@ -57,7 +58,8 @@ describe('backup', () => {
         'text',
       ],
     });
-    const result = parseBackup(json);
+    const { entries: result, profiles } = parseBackup(json);
+    expect(profiles).toEqual([]);
     expect(result.map((e) => e.id)).toEqual(['a1', 'a3']);
     expect(result[1]).toMatchObject({ amount: 0, cycle: 'monthly', status: 'active' });
     expect(result[1].endDate).toBeUndefined();

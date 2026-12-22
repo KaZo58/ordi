@@ -1,19 +1,31 @@
-// The Ordi sync server: stores one person's entries and serves the web app.
+// The Ordi sync server: stores the entries of its accounts and serves the web app.
 // It has no dependencies besides Node.js itself. See README.md, "Sync".
 //
-//   GET  /api/status   check the address and the access token
-//   POST /api/sync     send this device's data, receive the merged data
-//   GET  /…            the web app (from dist/), if it has been built
+//   POST   /api/login                       name and password in, session key out
+//   GET    /api/status                      check the session, who am I
+//   POST   /api/sync                        send this device's data, receive the merged data
+//   POST   /api/logout
+//   POST   /api/account/password            change the own password
+//   GET    /api/accounts                    administrators: list, create, reset, delete
+//   POST   /api/accounts
+//   POST   /api/accounts/<id>/reset-password
+//   DELETE /api/accounts/<id>
+//   GET    /…                               the web app (from dist/), if it has been built
 
 import { createReadStream } from 'node:fs';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, resolve, sep } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
 import { mergeState } from '../shared/merge.js';
+import { MAX_PASSWORD_LENGTH } from '../shared/password.js';
+import { AccountError, publicAccount } from './accounts.js';
+import { createAttempts } from './attempts.js';
+import { writeJson } from './files.js';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
+const SMALL_BODY_BYTES = 10 * 1024;
 const MAX_ENTRIES = 5000;
+const MAX_PROFILES = 100;
 const MAX_TOMBSTONES = 20000;
 
 const CONTENT_TYPES = {
@@ -28,24 +40,20 @@ const CONTENT_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-function sameSecret(given, expected) {
-  // Hashing first gives equal lengths, so the comparison takes constant time.
-  const a = createHash('sha256').update(given).digest();
-  const b = createHash('sha256').update(expected).digest();
-  return timingSafeEqual(a, b);
-}
-
 /** Minimal shape check. The app validates every field when it receives the data. */
 function cleanState(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.entries)) return null;
-  const entries = raw.entries
-    .filter(
-      (e) =>
-        e && typeof e === 'object' && !Array.isArray(e) &&
-        typeof e.id === 'string' && e.id.length > 0 && e.id.length <= 64 &&
-        typeof e.updatedAt === 'string' && e.updatedAt.length <= 40,
-    )
-    .slice(0, MAX_ENTRIES);
+  const usable = (list, max) =>
+    list
+      .filter(
+        (e) =>
+          e && typeof e === 'object' && !Array.isArray(e) &&
+          typeof e.id === 'string' && e.id.length > 0 && e.id.length <= 64 && e.id !== '__proto__' &&
+          typeof e.updatedAt === 'string' && e.updatedAt.length <= 40,
+      )
+      .slice(0, max);
+  const entries = usable(raw.entries, MAX_ENTRIES);
+  const profiles = Array.isArray(raw.profiles) ? usable(raw.profiles, MAX_PROFILES) : [];
   const deleted = {};
   if (raw.deleted && typeof raw.deleted === 'object' && !Array.isArray(raw.deleted)) {
     let count = 0;
@@ -57,16 +65,16 @@ function cleanState(raw) {
       }
     }
   }
-  return { entries, deleted };
+  return { entries, profiles, deleted };
 }
 
-function readBody(req) {
+function readBody(req, limit) {
   return new Promise((resolveBody, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > limit) {
         reject(Object.assign(new Error('Body too large'), { status: 413 }));
         req.destroy();
         return;
@@ -85,45 +93,66 @@ function sendJson(res, status, body) {
 
 /**
  * @param {object} options
- * @param {string} options.dataDir     folder for the data file
- * @param {string} options.token       access token the apps must send
+ * @param {ReturnType<typeof import('./accounts.js').createAccounts>} options.accounts  already set up
  * @param {string | null} [options.staticDir]  built web app to serve (dist/)
  * @param {string} [options.version]
- * @param {number} [options.failureDelayMs]  pause before answering a wrong token
+ * @param {number} [options.failureDelayMs]  pause before answering a wrong password or session
  */
-export function createOrdiServer({ dataDir, token, staticDir = null, version = '', failureDelayMs = 500 }) {
-  const dataFile = join(dataDir, 'ordi-data.json');
+export function createOrdiServer({ accounts, staticDir = null, version = '', failureDelayMs = 500 }) {
   const webRoot = staticDir ? resolve(staticDir) : null;
+  const attempts = createAttempts();
 
-  async function load() {
+  async function load(file) {
     try {
-      return cleanState(JSON.parse(await readFile(dataFile, 'utf8'))) ?? { entries: [], deleted: {} };
+      return cleanState(JSON.parse(await readFile(file, 'utf8'))) ?? { entries: [], profiles: [], deleted: {} };
     } catch (error) {
-      if (error.code === 'ENOENT') return { entries: [], deleted: {} };
+      if (error.code === 'ENOENT') return { entries: [], profiles: [], deleted: {} };
       throw error;
     }
   }
 
-  async function save(state) {
-    await mkdir(dataDir, { recursive: true });
-    // Write to a temporary file first so a crash never leaves a half-written file.
-    const temp = `${dataFile}.tmp`;
-    await writeFile(temp, JSON.stringify({ format: 'ordi-server', version: 1, ...state }));
-    await rename(temp, dataFile);
+  // Changes to the same account run one after another.
+  const queues = new Map();
+  function exclusive(id, task) {
+    const run = (queues.get(id) ?? Promise.resolve()).then(task);
+    const settled = run.catch(() => {}).finally(() => {
+      if (queues.get(id) === settled) queues.delete(id);
+    });
+    queues.set(id, settled);
+    return run;
   }
 
-  // Requests that change the data run one after another.
-  let queue = Promise.resolve();
-  function exclusive(task) {
-    const run = queue.then(task);
-    queue = run.catch(() => {});
-    return run;
+  /** Slows down guessing. */
+  const pause = () => new Promise((r) => setTimeout(r, failureDelayMs));
+
+  async function readJson(req, limit) {
+    let body;
+    try {
+      body = JSON.parse(await readBody(req, limit));
+    } catch (error) {
+      throw new AccountError(error.status ?? 400, error.status === 413 ? 'too_large' : 'invalid');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new AccountError(400, 'invalid');
+    return body;
+  }
+
+  async function signIn(req, res) {
+    const body = await readJson(req, SMALL_BODY_BYTES);
+    if (typeof body.name !== 'string' || typeof body.password !== 'string' || body.password.length > MAX_PASSWORD_LENGTH) {
+      throw new AccountError(400, 'invalid');
+    }
+    const result = await attempts.run(body.name, () => accounts.signIn(body.name, body.password));
+    if (!result) {
+      await pause();
+      throw new AccountError(401, 'wrong_login');
+    }
+    sendJson(res, 200, { app: 'ordi', version, ...result });
   }
 
   async function handleApi(req, res, path) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     res.setHeader('Access-Control-Max-Age', '86400');
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'OPTIONS') {
@@ -131,42 +160,69 @@ export function createOrdiServer({ dataDir, token, staticDir = null, version = '
       res.end();
       return;
     }
+    const route = `${req.method} ${path}`;
+    if (route === 'POST /api/login') return signIn(req, res);
 
-    const match = /^Bearer (.+)$/.exec(req.headers.authorization ?? '');
-    if (!match || !sameSecret(match[1], token)) {
-      // Slows down guessing; a long random token is the real protection.
-      await new Promise((r) => setTimeout(r, failureDelayMs));
-      sendJson(res, 401, { error: 'unauthorized' });
-      return;
+    const key = /^Bearer (.{1,300})$/.exec(req.headers.authorization ?? '')?.[1];
+    const account = key ? await accounts.bySession(key) : null;
+    if (!account) {
+      await pause();
+      throw new AccountError(401, 'unauthorized');
     }
 
-    if (path === '/api/status' && req.method === 'GET') {
-      sendJson(res, 200, { app: 'ordi', version });
-      return;
+    if (route === 'GET /api/status') {
+      return sendJson(res, 200, { app: 'ordi', version, account: publicAccount(account) });
     }
 
-    if (path === '/api/sync' && req.method === 'POST') {
-      let incoming;
-      try {
-        incoming = cleanState(JSON.parse(await readBody(req)));
-      } catch (error) {
-        sendJson(res, error.status ?? 400, { error: error.status === 413 ? 'too_large' : 'invalid' });
-        return;
-      }
-      if (!incoming) {
-        sendJson(res, 400, { error: 'invalid' });
-        return;
-      }
-      const merged = await exclusive(async () => {
-        const result = mergeState(await load(), incoming);
-        await save(result);
+    if (route === 'POST /api/sync') {
+      const incoming = cleanState(await readJson(req, MAX_BODY_BYTES));
+      if (!incoming) throw new AccountError(400, 'invalid');
+      const file = accounts.dataFile(account.id);
+      const merged = await exclusive(account.id, async () => {
+        const result = mergeState(await load(file), incoming);
+        // The account may have been deleted while this request was waiting.
+        if (!(await accounts.bySession(key))) throw new AccountError(401, 'unauthorized');
+        await writeJson(file, { format: 'ordi-server', version: 2, ...result });
         return result;
       });
-      sendJson(res, 200, merged);
-      return;
+      return sendJson(res, 200, merged);
     }
 
-    sendJson(res, 404, { error: 'not_found' });
+    if (route === 'POST /api/logout') {
+      await accounts.signOut(key);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (route === 'POST /api/account/password') {
+      const body = await readJson(req, SMALL_BODY_BYTES);
+      if (typeof body.current !== 'string' || body.current.length > MAX_PASSWORD_LENGTH) throw new AccountError(400, 'invalid');
+      const ok = await attempts.run(account.name, () =>
+        accounts.changePassword(account.id, body.current, body.next, { key, signOutOthers: body.signOutOthers === true }),
+      );
+      if (!ok) {
+        await pause();
+        throw new AccountError(403, 'wrong_password');
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+
+    // Everything below is for administrators.
+    const match = /^\/api\/accounts(?:\/([\w-]{1,64})(\/reset-password)?)?$/.exec(path);
+    if (match) {
+      if (!account.admin) throw new AccountError(403, 'forbidden');
+      const [, id, reset] = match;
+      if (!id && req.method === 'GET') return sendJson(res, 200, { accounts: await accounts.list() });
+      if (!id && req.method === 'POST') {
+        return sendJson(res, 201, await accounts.create((await readJson(req, SMALL_BODY_BYTES)).name));
+      }
+      if (id && reset && req.method === 'POST') return sendJson(res, 200, await accounts.resetPassword(id));
+      if (id && !reset && req.method === 'DELETE') {
+        await exclusive(id, () => accounts.remove(id));
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+
+    throw new AccountError(404, 'not_found');
   }
 
   async function handleStatic(req, res, path) {
@@ -226,6 +282,10 @@ export function createOrdiServer({ dataDir, token, staticDir = null, version = '
       if (path.startsWith('/api/')) await handleApi(req, res, path);
       else await handleStatic(req, res, path);
     } catch (error) {
+      if (error instanceof AccountError && !res.headersSent) {
+        sendJson(res, error.status, { error: error.code });
+        return;
+      }
       console.error('[ordi]', error);
       if (!res.headersSent) sendJson(res, 500, { error: 'server_error' });
       else res.end();

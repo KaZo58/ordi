@@ -1,6 +1,7 @@
 import { Contrast, Download, ExternalLink, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { AppMark } from '../components/AppMark';
+import { ProfileSettings } from '../components/ProfileSettings';
 import { Segmented } from '../components/Segmented';
 import { SyncSettings } from '../components/SyncSettings';
 import { useToast } from '../components/Toast';
@@ -16,7 +17,7 @@ import { CURRENCIES, LANGUAGES, type Language, type ThemeSetting } from '../type
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 export function SettingsPage() {
-  const { entries, settings, t, updateSettings, mergeEntries, deleteAllEntries } = useStore();
+  const { entries, profiles, settings, t, updateSettings, mergeEntries, deleteAllEntries } = useStore();
   const toast = useToast();
   const sync = useSync();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -24,7 +25,7 @@ export function SettingsPage() {
 
   const exportBackup = async () => {
     try {
-      const json = serializeBackup({ entries: [...entries], deleted: {}, settings });
+      const json = serializeBackup({ entries: [...entries], profiles: [...profiles], settings });
       await saveTextFile(`ordi-backup-${todayISO()}.json`, json);
       toast(t('settings.exported'));
     } catch {
@@ -40,8 +41,8 @@ export function SettingsPage() {
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new Error('File too large');
       const imported = parseBackup(await file.text());
-      mergeEntries(imported);
-      toast(t('settings.imported', { count: imported.length }));
+      mergeEntries(imported.entries, imported.profiles);
+      toast(t('settings.imported', { count: imported.entries.length }));
     } catch {
       toast(t('settings.import.failed'));
     }
@@ -109,13 +110,15 @@ export function SettingsPage() {
           <p className="field-hint" id="setting-currency-hint">{t('settings.currency.hint')}</p>
         </section>
 
+        <ProfileSettings />
+
         <section className="card" aria-labelledby="data-title">
           <h2 className="card-title" id="data-title">{t('settings.data')}</h2>
           <p>{t('settings.data.text')}</p>
           <p className="muted small">{t('settings.entries', { count: entries.length })}</p>
 
           <div className="button-row">
-            <button className="btn" onClick={exportBackup} disabled={entries.length === 0}>
+            <button className="btn" onClick={exportBackup} disabled={entries.length === 0 && profiles.length === 0}>
               <Download size={18} aria-hidden="true" />
               {t('settings.export')}
             </button>

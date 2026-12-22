@@ -42,10 +42,13 @@
   renewal period.
 - **Three themes**: light, dark and pure black (for OLED screens), or follow the system.
 - **English by default**, German included. More languages are one file each.
-- **Private by design**: no account, no tracking, no ads. Data stays on the device and can be
+- **Profiles**: keep entries for different people or homes apart, such as your parents or a second
+  household, and view one profile or all of them together.
+- **Private by design**: no account needed, no tracking, no ads. Data stays on the device and can be
   exported and imported as a JSON backup.
 - **Optional sync with your own server**: keep phone and website in sync through a small Ordi
-  server that you host yourself. There is no central server; everyone runs their own.
+  server that you host yourself. There is no central server; everyone runs their own. One server
+  can have several accounts, for example for family members.
 
 Ordi runs as a **website** that can be installed as an app from the browser, and as a native
 **Android app** built from the same code.
@@ -120,8 +123,8 @@ the package of `MainActivity.java` (including its folder).
 ## Sync with your own server
 
 Ordi has no central server. If you want the same data on your phone and on the website, you run
-a small Ordi server for yourself. It stores your entries in one file and also serves the
-website, so one server gives you both.
+a small Ordi server for yourself, or use an account on the server of someone you trust. It stores
+the entries in files and also serves the website, so one server gives you both.
 
 ### 1. Start the server
 
@@ -131,14 +134,14 @@ boards such as the Raspberry Pi (`arm64`):
 ```sh
 docker run -d --name ordi --restart unless-stopped \
   -p 8080:8080 -v ordi-data:/data ghcr.io/kazo58/ordi:latest
-docker logs ordi             # shows the access token after the first start
+docker logs ordi             # shows name and password after the first start
 ```
 
 Or with Docker Compose, using [docker-compose.yml](docker-compose.yml) from this repository:
 
 ```sh
 docker compose up -d
-docker compose logs ordi     # shows the access token after the first start
+docker compose logs ordi     # shows name and password after the first start
 ```
 
 To update, run `docker compose pull` and `docker compose up -d`. Your data is kept in the volume.
@@ -148,15 +151,16 @@ To update, run `docker compose pull` and `docker compose up -d`. Your data is ke
 ```sh
 npm install
 npm run build
-npm run server               # prints the access token on the first start
+npm run server               # prints name and password on the first start
 ```
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `8080` | Port to listen on |
 | `HOST` | `0.0.0.0` | Address to listen on |
-| `DATA_DIR` | `./data` (`/data` in Docker) | Where the data and the token are kept |
-| `ORDI_TOKEN` | generated | Access token, at least 16 characters. When not set, one is generated once and stored in `DATA_DIR/token.txt` |
+| `DATA_DIR` | `./data` (`/data` in Docker) | Where the accounts and their data are kept |
+| `ORDI_ADMIN` | `admin` | Name of the first account. Only used on the very first start |
+| `ORDI_ADMIN_PASSWORD` | generated | Password of the first account, at least 10 characters. Only used on the very first start. When not set, a random one is generated and shown once in the log |
 
 ### 2. Make it reachable over HTTPS
 
@@ -175,23 +179,54 @@ The Android app only connects over HTTPS. Two simple ways:
   }
   ```
 
-### 3. Connect your devices
+### 3. Sign in on your devices
 
 Open the website from your server (or any copy of Ordi, including the Android app), go to
-**Settings > Sync**, enter the server address and the access token, and press **Connect**. Do the
-same on every device. Entries already on a device are merged with those on the server.
+**Settings > Account and sync**, enter the server address, account name and password, and press
+**Sign in**. Do the same on every device. Entries already on a device are merged with those in the
+account. Devices stay signed in until you sign out.
 
 From then on, changes are sent a moment after you make them, and each device fetches news when
 it starts, when it comes back to the foreground and every few minutes. If the same entry is
 changed on two devices, the later change wins; deletions are synced too.
 
+### Accounts
+
+The first account is the administrator. Under **Settings > Accounts on this server** it can
+
+- create accounts for other people. The server makes a random password for each new account and
+  shows it once, so you can pass it on;
+- reset a forgotten password. This makes a new random password and signs out all devices of that
+  account;
+- delete an account together with its data on the server.
+
+Everyone can change their own password under **Settings > Account and sync**. Accounts cannot see
+each other's entries in Ordi. If you only want to keep things apart for yourself, use profiles
+instead: they belong to one account and need no extra sign-in.
+
+If the administrator password is lost, set a new random one on the server:
+
+```sh
+docker exec ordi node server/index.js reset-password admin    # Docker
+node server/index.js reset-password admin                     # without Docker
+```
+
+### Updating from version 0.3 or older
+
+Older versions had one access token instead of accounts. On the first start, the server moves your
+entries to the account `admin`, and your **access token becomes its password**. Devices that are
+already connected stay connected. Change the password afterwards, and turn on **Sign out all other
+devices** if someone else may know the old token. Update the app on all your devices: older apps
+keep syncing, but editing an entry in one of them moves it back to the default profile.
+
 ### Good to know
 
-- The access token is the only protection: keep it secret and long. Anyone with the address and
-  the token can read and change your entries. To change it, set a new `ORDI_TOKEN` (or delete
-  `token.txt` and restart) and reconnect your devices.
-- Back up the data folder (`ordi-data.json`) like any other file. The JSON backup in the app
-  still works as before.
+- Anyone who knows the address, an account name and its password can read and change the entries of
+  that account, so use generated passwords. After 10 wrong passwords, an account name is blocked
+  from signing in for up to 15 minutes; devices that are signed in are not affected.
+- Passwords are stored as hashes. Entries are not encrypted on the server: whoever runs it can
+  technically read them.
+- Back up the whole data folder like any other file. The JSON backup in the app still works as before.
 - Settings such as theme, language and currency stay per device.
 - Device clocks should be roughly correct, because the newest change wins.
 
@@ -214,7 +249,7 @@ src/
 public/               icon, web app manifest, service worker
 scripts/              licence list, icon and test helpers
 server/               the self-hosted sync server (Node.js, no dependencies)
-shared/merge.js       merge rules used by both the app and the server
+shared/               merge rules and password generator, used by both the app and the server
 docs/screenshots/     the pictures in this README
 licenses/             licence texts of the Android components
 android/              the Android project (generated by Capacitor, then customised)

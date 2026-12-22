@@ -1,6 +1,6 @@
 import {
-  BILLING_CYCLES, CATEGORIES, DEFAULT_SETTINGS, LANGUAGES, PERIOD_UNITS, THEME_SETTINGS,
-  type Entry, type Settings,
+  ALL_PROFILES, BILLING_CYCLES, CATEGORIES, DEFAULT_PROFILE, DEFAULT_SETTINGS, LANGUAGES, PERIOD_UNITS, THEME_SETTINGS,
+  type Entry, type Profile, type Settings,
 } from '../types';
 import { isValidISO } from './dates';
 
@@ -11,11 +11,15 @@ const THEME_KEY = 'ordi.theme';
 export const BACKUP_FORMAT = 'ordi-backup';
 export const BACKUP_VERSION = 1;
 const MAX_ENTRIES = 5000;
+export const MAX_PROFILES = 50;
+export const MAX_PROFILE_NAME = 40;
 const MAX_TOMBSTONES = 20000;
 
 export interface AppData {
   entries: Entry[];
-  /** Tombstones of deleted entries (id → time of deletion), so deletions reach other devices. */
+  /** The profiles the user has made, plus the default one if it has been renamed. */
+  profiles: Profile[];
+  /** Tombstones of deleted entries and profiles (id → time of deletion), so deletions reach other devices. */
   deleted: Record<string, string>;
   settings: Settings;
 }
@@ -44,8 +48,10 @@ export function sanitizeEntry(raw: unknown): Entry | null {
   if (!id || !category || !name) return null;
   const amount = typeof r.amount === 'number' && Number.isFinite(r.amount) && r.amount >= 0 ? r.amount : 0;
   const now = new Date().toISOString();
+  const profileId = text(r.profileId, 64);
   return {
     id,
+    profileId: profileId === DEFAULT_PROFILE ? undefined : profileId,
     category,
     type: text(r.type, 64) ?? 'custom',
     customType: text(r.customType, 60),
@@ -82,6 +88,21 @@ export function sanitizeEntries(raw: unknown): Entry[] {
   return entries;
 }
 
+export function sanitizeProfiles(raw: unknown): Profile[] {
+  if (!Array.isArray(raw)) return [];
+  const now = new Date().toISOString();
+  const profiles = new Map<string, Profile>();
+  for (const item of raw.slice(0, MAX_PROFILES + 1)) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const id = text(r.id, 64);
+    const name = text(r.name, MAX_PROFILE_NAME);
+    if (!id || !name || id === ALL_PROFILES || profiles.has(id)) continue;
+    profiles.set(id, { id, name, createdAt: text(r.createdAt, 40) ?? now, updatedAt: text(r.updatedAt, 40) ?? now });
+  }
+  return [...profiles.values()];
+}
+
 export function sanitizeDeleted(raw: unknown): Record<string, string> {
   const deleted: Record<string, string> = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return deleted;
@@ -103,6 +124,7 @@ function sanitizeSettings(raw: unknown): Settings {
     theme: oneOf(r.theme, THEME_SETTINGS) ?? DEFAULT_SETTINGS.theme,
     language: oneOf(r.language, LANGUAGES) ?? DEFAULT_SETTINGS.language,
     currency: currency ?? DEFAULT_SETTINGS.currency,
+    profile: text(r.profile, 64) ?? DEFAULT_SETTINGS.profile,
   };
 }
 
@@ -113,6 +135,7 @@ export function loadData(): AppData {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       return {
         entries: sanitizeEntries(parsed.entries),
+        profiles: sanitizeProfiles(parsed.profiles),
         deleted: sanitizeDeleted(parsed.deleted),
         settings: sanitizeSettings(parsed.settings),
       };
@@ -120,7 +143,7 @@ export function loadData(): AppData {
   } catch {
     // Unreadable storage: start empty rather than crash.
   }
-  return { entries: [], deleted: {}, settings: { ...DEFAULT_SETTINGS } };
+  return { entries: [], profiles: [], deleted: {}, settings: { ...DEFAULT_SETTINGS } };
 }
 
 /** Returns false when the data could not be written (storage full or blocked). */
@@ -134,13 +157,14 @@ export function saveData(data: AppData): boolean {
   }
 }
 
-export function serializeBackup(data: AppData): string {
+export function serializeBackup(data: Pick<AppData, 'entries' | 'profiles' | 'settings'>): string {
   return JSON.stringify(
     {
       format: BACKUP_FORMAT,
       version: BACKUP_VERSION,
       exportedAt: new Date().toISOString(),
       currency: data.settings.currency,
+      profiles: data.profiles,
       entries: data.entries,
     },
     null,
@@ -149,12 +173,12 @@ export function serializeBackup(data: AppData): string {
 }
 
 /** Parses a backup file. Throws when the file is not an Ordi backup. */
-export function parseBackup(json: string): Entry[] {
+export function parseBackup(json: string): { entries: Entry[]; profiles: Profile[] } {
   const parsed = JSON.parse(json) as Record<string, unknown> | null;
   if (!parsed || parsed.format !== BACKUP_FORMAT || !Array.isArray(parsed.entries)) {
     throw new Error('Not an Ordi backup');
   }
-  return sanitizeEntries(parsed.entries);
+  return { entries: sanitizeEntries(parsed.entries), profiles: sanitizeProfiles(parsed.profiles) };
 }
 
 export function newId(): string {

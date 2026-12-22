@@ -1,13 +1,14 @@
 import { AlertTriangle, Ban, CalendarClock, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EntryIcon } from '../components/EntryIcon';
+import { ProfileSwitch } from '../components/ProfileSwitch';
 import { Segmented } from '../components/Segmented';
 import { typeLabel } from '../i18n';
 import { isRunning, monthlyCost } from '../lib/calc';
 import { termNote, type TermNote, type Tone } from '../lib/describe';
 import { openEdit, openNew } from '../lib/router';
 import { useStore } from '../state/store';
-import type { Category, Entry } from '../types';
+import { ALL_PROFILES, type Category, type Entry } from '../types';
 
 type Filter = 'all' | 'running' | 'ended';
 type Sort = 'name' | 'cost' | 'deadline';
@@ -23,7 +24,7 @@ interface Row {
 }
 
 export function ListPage({ category }: { category: Category }) {
-  const { entries, today, t, fmt } = useStore();
+  const { visibleEntries: entries, today, t, fmt } = useStore();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('name');
@@ -74,6 +75,7 @@ export function ListPage({ category }: { category: Category }) {
 
   return (
     <>
+      <ProfileSwitch />
       <header className="page-head">
         <div>
           <h1>{t(`category.${category}`)}</h1>
@@ -151,10 +153,10 @@ export function ListPage({ category }: { category: Category }) {
 }
 
 function EntryRow({ row, category }: { row: Row; category: Category }) {
-  const { t, fmt } = useStore();
+  const { t, fmt, profile, profileName } = useStore();
   const { entry, running, monthly, type, note } = row;
   const NoteIcon = note ? TONE_ICON[note.tone] : null;
-  const details = [type, entry.provider].filter((value) => value && value !== entry.name).join(' · ');
+  const details = [type, entry.provider, profile === ALL_PROFILES ? profileName(entry) : null].filter((value) => value && value !== entry.name).join(' · ');
   const badge = !running ? t('status.ended') : entry.status === 'cancelled' ? t('status.cancelled') : null;
 
   return (

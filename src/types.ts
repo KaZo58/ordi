@@ -18,8 +18,23 @@ export type EntryStatus = 'active' | 'cancelled';
 /** Calendar date as `YYYY-MM-DD`. Compares correctly as a plain string. */
 export type ISODate = string;
 
+/** A household or person whose entries are kept apart, for example "Parents". */
+export interface Profile {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Every device has this profile. It is only stored once it has been renamed. */
+export const DEFAULT_PROFILE = 'default';
+/** Choice in the profile menu: entries of all profiles together. */
+export const ALL_PROFILES = 'all';
+
 export interface Entry {
   id: string;
+  /** Missing or unknown means the default profile. */
+  profileId?: string;
   category: Category;
   /** Id of a type from the catalog, or `custom`. */
   type: string;
@@ -60,12 +75,15 @@ export interface Settings {
   language: Language;
   /** ISO 4217 code. */
   currency: string;
+  /** Profile shown on this device: an id or `ALL_PROFILES`. */
+  profile: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   language: 'en',
   currency: 'EUR',
+  profile: DEFAULT_PROFILE,
 };
 
 export const CURRENCIES: readonly string[] = [

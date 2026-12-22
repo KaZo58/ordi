@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarClock, CalendarX, Plus, Repeat, Wallet, type Luc
 import { useMemo } from 'react';
 import { AppMark } from '../components/AppMark';
 import { EntryIcon } from '../components/EntryIcon';
+import { ProfileSwitch } from '../components/ProfileSwitch';
 import { sampleEntries } from '../data/sample';
 import { typeLabel } from '../i18n';
 import {
@@ -11,7 +12,7 @@ import {
 import { relativeDays } from '../lib/describe';
 import { openEdit, openNew, pageHref } from '../lib/router';
 import { useStore } from '../state/store';
-import { CATEGORIES } from '../types';
+import { ALL_PROFILES, CATEGORIES, DEFAULT_PROFILE } from '../types';
 
 const EVENT_ICON: Record<UpcomingKind, LucideIcon> = {
   cancelBy: CalendarClock,
@@ -23,7 +24,7 @@ const EVENT_ICON: Record<UpcomingKind, LucideIcon> = {
 const TOP_COUNT = 5;
 
 export function OverviewPage() {
-  const { entries, today, t, fmt, mergeEntries } = useStore();
+  const { entries: allEntries, visibleEntries: entries, today, t, fmt, mergeEntries, profile } = useStore();
 
   const sums = useMemo(() => totals(entries, today), [entries, today]);
   const events = useMemo(() => upcomingEvents(entries, today), [entries, today]);
@@ -39,21 +40,33 @@ export function OverviewPage() {
   );
   const topMax = top[0]?.monthly ?? 0;
 
+  if (entries.length === 0 && allEntries.length > 0) {
+    return (
+      <>
+        <ProfileSwitch />
+        <section className="empty-state">
+          <h1>{t('profile.empty')}</h1>
+          <p className="muted">{t('list.empty.hint')}</p>
+          <AddButtons />
+        </section>
+      </>
+    );
+  }
+
   if (entries.length === 0) {
+    const profileId = profile === ALL_PROFILES || profile === DEFAULT_PROFILE ? undefined : profile;
+    const addSample = () =>
+      mergeEntries(
+        sampleEntries(today, (category, type) => typeLabel(t, category, type)).map((entry) => ({ ...entry, profileId })),
+      );
     return (
       <section className="welcome">
+        <ProfileSwitch />
         <AppMark size={64} />
         <h1>{t('overview.empty.title')}</h1>
         <p>{t('overview.empty.text')}</p>
-        <div className="welcome-actions">
-          {CATEGORIES.map((category) => (
-            <button key={category} className="btn btn-primary" onClick={() => openNew('overview', category)}>
-              <Plus size={18} aria-hidden="true" />
-              {t(`list.add.${category}`)}
-            </button>
-          ))}
-        </div>
-        <button className="btn btn-quiet" onClick={() => mergeEntries(sampleEntries(today, (category, type) => typeLabel(t, category, type)))}>
+        <AddButtons />
+        <button className="btn btn-quiet" onClick={addSample}>
           {t('overview.empty.sample')}
         </button>
         <p className="muted small">{t('overview.sample.note')}</p>
@@ -71,6 +84,7 @@ export function OverviewPage() {
 
   return (
     <>
+      <ProfileSwitch />
       <header className="page-head">
         <h1>{t('overview.title')}</h1>
         <button className="btn btn-primary btn-add" onClick={() => openNew('overview', 'contract')} aria-label={t('common.add')}>
@@ -183,8 +197,22 @@ export function OverviewPage() {
   );
 }
 
+function AddButtons() {
+  const { t } = useStore();
+  return (
+    <div className="welcome-actions">
+      {CATEGORIES.map((category) => (
+        <button key={category} className="btn btn-primary" onClick={() => openNew('overview', category)}>
+          <Plus size={18} aria-hidden="true" />
+          {t(`list.add.${category}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function EventRow({ event }: { event: UpcomingEvent }) {
-  const { t, fmt } = useStore();
+  const { t, fmt, profile, profileName } = useStore();
   const { entry, kind, date, days } = event;
   const urgent = kind !== 'payment' && days <= SOON_DAYS;
   const Icon = urgent ? AlertTriangle : EVENT_ICON[kind];
@@ -204,6 +232,7 @@ function EventRow({ event }: { event: UpcomingEvent }) {
             <Icon size={14} aria-hidden="true" />
             <span className="sr-only">{fmt.date(date)}: </span>
             {t(`event.${kind}`)} · {relativeDays(t, days)}
+            {profile === ALL_PROFILES && ` · ${profileName(entry)}`}
           </span>
         </span>
         {kind === 'payment' && <span className="event-amount">{fmt.money(entry.amount)}</span>}

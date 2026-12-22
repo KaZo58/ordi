@@ -5,9 +5,10 @@ import { typeLabel } from '../i18n';
 import { amountToInput, parseAmount } from '../lib/amount';
 import { DEFAULT_RENEWAL_MONTHS, termInfo } from '../lib/calc';
 import { closeEditor, type EditorRoute, type Page } from '../lib/router';
+import { profileOf } from '../lib/profiles';
 import { useStore, type EntryDraft } from '../state/store';
 import {
-  BILLING_CYCLES, CATEGORIES, PERIOD_UNITS,
+  ALL_PROFILES, BILLING_CYCLES, CATEGORIES, DEFAULT_PROFILE, PERIOD_UNITS,
   type BillingCycle, type Category, type Entry, type EntryStatus, type Language, type PeriodUnit,
 } from '../types';
 import { Segmented } from './Segmented';
@@ -15,6 +16,7 @@ import { useToast } from './Toast';
 import { TypePicker } from './TypePicker';
 
 interface FormState {
+  profileId: string;
   category: Category;
   type: string;
   customType: string;
@@ -36,8 +38,9 @@ interface FormState {
 
 type Errors = Partial<Record<'name' | 'amount' | 'endDate', string>>;
 
-function emptyForm(category: Category): FormState {
+function emptyForm(category: Category, profileId: string): FormState {
   return {
+    profileId,
     category,
     type: '',
     customType: '',
@@ -58,8 +61,9 @@ function emptyForm(category: Category): FormState {
   };
 }
 
-function formFromEntry(entry: Entry, language: Language): FormState {
+function formFromEntry(entry: Entry, language: Language, profileId: string): FormState {
   return {
+    profileId,
     category: entry.category,
     type: entry.type,
     customType: entry.customType ?? '',
@@ -89,6 +93,7 @@ function toDraft(form: FormState, amount: number): EntryDraft {
   const type = form.type || CUSTOM_TYPE;
   const noticeValue = wholeNumber(form.noticeValue, 3650);
   return {
+    profileId: form.profileId === DEFAULT_PROFILE ? undefined : form.profileId,
     category: form.category,
     type,
     customType: type === CUSTOM_TYPE ? form.customType.trim() || undefined : undefined,
@@ -136,14 +141,16 @@ function Field({
 }
 
 export function EntryEditor({ page, editor }: { page: Page; editor: EditorRoute }) {
-  const { entries, settings, today, t, fmt, addEntry, updateEntry, deleteEntry } = useStore();
+  const { entries, settings, profile, profileList, today, t, fmt, addEntry, updateEntry, deleteEntry } = useStore();
   const toast = useToast();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const existing = editor.mode === 'edit' ? entries.find((entry) => entry.id === editor.id) : undefined;
   const missing = editor.mode === 'edit' && !existing;
 
   const [form, setForm] = useState<FormState>(() =>
-    existing ? formFromEntry(existing, settings.language) : emptyForm(editor.mode === 'new' ? editor.category : 'contract'),
+    existing
+      ? formFromEntry(existing, settings.language, profileOf(existing, profileList))
+      : emptyForm(editor.mode === 'new' ? editor.category : 'contract', profile === ALL_PROFILES ? DEFAULT_PROFILE : profile),
   );
   const [errors, setErrors] = useState<Errors>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -275,6 +282,18 @@ export function EntryEditor({ page, editor }: { page: Page; editor: EditorRoute 
             value={form.category}
             onChange={selectCategory}
           />
+
+          {profileList.length > 1 && (
+            <Field label={t('profile.one')}>
+              {({ id }) => (
+                <select id={id} className="input" value={form.profileId} onChange={(event) => set('profileId', event.target.value)}>
+                  {profileList.map((option) => (
+                    <option key={option.id} value={option.id}>{option.name}</option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
 
           <TypePicker key={form.category} category={form.category} value={form.type} onSelect={selectType} />
 
