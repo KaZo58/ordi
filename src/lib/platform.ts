@@ -1,4 +1,4 @@
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import type { ThemeSetting } from '../types';
 
 export type ResolvedTheme = 'light' | 'dark' | 'black';
@@ -8,6 +8,9 @@ const THEME_COLOR: Record<ResolvedTheme, string> = {
   dark: '#0b0b0b',
   black: '#000000',
 };
+
+/** Our own small Android plugin, see AppThemePlugin.java. */
+const AppTheme = registerPlugin<{ setTheme(options: { theme: ResolvedTheme }): Promise<void> }>('AppTheme');
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();
@@ -23,6 +26,9 @@ export function applyTheme(theme: ResolvedTheme): void {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
   if (isNative()) {
+    AppTheme.setTheme({ theme }).catch(() => {
+      // Cosmetic as well.
+    });
     // "Dark" style means light icons, for use on a dark background.
     const style = theme === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark;
     SystemBars.setStyle({ style }).catch(() => {

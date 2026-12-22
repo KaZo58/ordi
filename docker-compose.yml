@@ -6,7 +6,9 @@
 
 services:
   ordi:
-    build: .
+    image: ghcr.io/kazo58/ordi:latest
+    # To build the image from this folder instead, replace the line above with:
+    # build: .
     restart: unless-stopped
     ports:
       - "8080:8080"

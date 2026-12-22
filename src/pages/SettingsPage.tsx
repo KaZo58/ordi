@@ -222,6 +222,22 @@ export function SettingsPage() {
               </li>
             ))}
           </ul>
+          <ul className="licenses">
+            {licenses.androidTexts.map((item) => (
+              <li key={item.names[0]}>
+                <details>
+                  <summary>
+                    <span className="license-name">{t('about.oss.licenseText')}</span>
+                    <span className="badge">{item.license}</span>
+                  </summary>
+                  <p className="muted small">{item.names.join(', ')}</p>
+                  <pre className="license-text" tabIndex={0} aria-label={`${t('about.oss.licenseText')}: ${item.names.join(', ')}`}>
+                    {item.text}
+                  </pre>
+                </details>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </>

@@ -3,4 +3,9 @@
     <!-- Shown behind the splash icon and behind the web view until the app has painted.
          Matches the page background of the light theme (see src/styles.css). -->
     <color name="app_background">#F9F9F9</color>
+
+    <!-- The page backgrounds of the three themes, for AppThemePlugin. -->
+    <color name="background_light">#F9F9F9</color>
+    <color name="background_dark">#0B0B0B</color>
+    <color name="background_black">#000000</color>
 </resources>

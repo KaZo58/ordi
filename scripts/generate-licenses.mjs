@@ -15,12 +15,15 @@ const rootPackage = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 // Native components that the Android build pulls in through Gradle.
 // They are not npm packages, so they are listed here by hand.
 // Keep in sync with android/app/build.gradle, @capacitor/android and the Capacitor plugins in use.
+// Their licence texts are in licenses/, because npm does not install them.
 const ANDROID_COMPONENTS = [
-  { name: 'Capacitor Android runtime', license: 'MIT', url: 'https://github.com/ionic-team/capacitor' },
-  { name: 'Apache Cordova Android', license: 'Apache-2.0', url: 'https://github.com/apache/cordova-android' },
-  { name: 'AndroidX (Jetpack) libraries', license: 'Apache-2.0', url: 'https://developer.android.com/jetpack/androidx' },
-  { name: 'Ionic Filesystem library for Android', license: 'MIT', url: 'https://github.com/ionic-team/ion-android-filesystem' },
-  { name: 'Kotlin standard library and kotlinx.coroutines', license: 'Apache-2.0', url: 'https://github.com/JetBrains/kotlin' },
+  { name: 'Capacitor Android runtime', license: 'MIT', file: 'node_modules/@capacitor/android/LICENSE', url: 'https://github.com/ionic-team/capacitor' },
+  { name: 'AndroidX (Jetpack) libraries', license: 'Apache-2.0', file: 'licenses/Apache-2.0.txt', url: 'https://developer.android.com/jetpack/androidx' },
+  { name: 'Ionic Filesystem library for Android', license: 'MIT', file: 'licenses/ion-android-filesystem.txt', url: 'https://github.com/ionic-team/ion-android-filesystem' },
+  { name: 'Kotlin standard library and kotlinx.coroutines', license: 'Apache-2.0', file: 'licenses/Apache-2.0.txt', url: 'https://github.com/JetBrains/kotlin' },
+  { name: 'Guava ListenableFuture', license: 'Apache-2.0', file: 'licenses/Apache-2.0.txt', url: 'https://github.com/google/guava' },
+  { name: 'JetBrains annotations', license: 'Apache-2.0', file: 'licenses/Apache-2.0.txt', url: 'https://github.com/JetBrains/java-annotations' },
+  { name: 'JSpecify annotations', license: 'Apache-2.0', file: 'licenses/Apache-2.0.txt', url: 'https://github.com/jspecify/jspecify' },
 ];
 
 function findPackageDir(name, fromDir) {
@@ -95,10 +98,23 @@ for (const pkg of unknown) {
   console.warn(`[licenses] ${pkg.name}@${pkg.version}: ${pkg.license === 'UNKNOWN' ? 'no licence declared' : 'no licence file found'}`);
 }
 
+const readText = (file) => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n').replace(/^\n+|\s+$/g, '');
+
+/** Licence texts used by the Android components, each one once. */
+const androidTexts = [...new Set(ANDROID_COMPONENTS.map((item) => item.file))].map((file) => {
+  const items = ANDROID_COMPONENTS.filter((item) => item.file === file);
+  return {
+    names: items.map((item) => item.name),
+    license: items[0].license,
+    text: readText(file),
+  };
+});
+const android = ANDROID_COMPONENTS.map(({ name, license, url }) => ({ name, license, url }));
+
 mkdirSync(join(root, 'src', 'generated'), { recursive: true });
 writeFileSync(
   join(root, 'src', 'generated', 'licenses.json'),
-  `${JSON.stringify({ packages: list, android: ANDROID_COMPONENTS }, null, 2)}\n`,
+  `${JSON.stringify({ packages: list, android, androidTexts }, null, 2)}\n`,
 );
 
 const notices = [
@@ -132,6 +148,12 @@ const notices = [
     `### ${pkg.name} ${pkg.version} (${pkg.license})`,
     '',
     pkg.licenseText ? `\`\`\`\n${pkg.licenseText}\n\`\`\`` : '_No licence file is shipped with this package; see its source repository._',
+    '',
+  ]),
+  ...androidTexts.flatMap((item) => [
+    `### ${item.names.join(', ')} (${item.license})`,
+    '',
+    `\`\`\`\n${item.text}\n\`\`\``,
     '',
   ]),
 ];

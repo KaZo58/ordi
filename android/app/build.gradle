@@ -7,14 +7,23 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// The version comes from package.json: 1.2.3 becomes version code 10203.
+def ordiVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def ordiVersionParts = ordiVersion.tokenize('.')*.toInteger()
+def ordiVersionCode = ordiVersionParts[0] * 10000 + ordiVersionParts[1] * 100 + ordiVersionParts[2]
+
+// Release builds are signed when these are set; otherwise the APK stays unsigned.
+def ordiKeystore = System.getenv('ORDI_KEYSTORE')
+def ordiKeystorePassword = System.getenv('ORDI_KEYSTORE_PASSWORD')
+
 android {
-    namespace = "app.ordi.tracker"
+    namespace = "io.github.kazo58.ordi"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.ordi.tracker"
+        applicationId "io.github.kazo58.ordi"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode ordiVersionCode
+        versionName ordiVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +31,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (ordiKeystore) {
+            release {
+                storeFile file(ordiKeystore)
+                storePassword ordiKeystorePassword
+                keyAlias 'ordi'
+                keyPassword ordiKeystorePassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (ordiKeystore) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
