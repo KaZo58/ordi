@@ -6,6 +6,9 @@ const config: CapacitorConfig = {
   appName: 'Ordi',
   webDir: 'dist',
   plugins: {
+    LocalNotifications: {
+      smallIcon: 'ic_stat_ordi',
+    },
     SystemBars: {
       // The page uses viewport-fit=cover and pads itself with env(safe-area-inset-*).
       initialViewportFitValueHint: 'cover',

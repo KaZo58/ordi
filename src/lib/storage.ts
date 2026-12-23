@@ -1,8 +1,8 @@
 import {
   ALL_PROFILES, BILLING_CYCLES, CATEGORIES, DEFAULT_PROFILE, DEFAULT_SETTINGS, LANGUAGES, PERIOD_UNITS, THEME_SETTINGS,
   type Entry, type Profile, type Settings,
-} from '../types';
-import { isValidISO } from './dates';
+} from '../types.ts';
+import { isValidISO } from './dates.ts';
 
 const DATA_KEY = 'ordi.v1';
 /** Read by the inline script in index.html before the app starts. */
@@ -126,6 +126,9 @@ function sanitizeSettings(raw: unknown): Settings {
     currency: currency ?? DEFAULT_SETTINGS.currency,
     profile: text(r.profile, 64) ?? DEFAULT_SETTINGS.profile,
     checkUpdates: r.checkUpdates === true,
+    reminders: r.reminders === true,
+    reminderDays: positiveNumber(r.reminderDays, 90) ?? DEFAULT_SETTINGS.reminderDays,
+    reminderPayments: r.reminderPayments === true,
   };
 }
 

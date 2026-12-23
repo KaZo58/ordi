@@ -226,3 +226,34 @@ export async function pushPull(config: SyncConfig, state: SyncedState<Entry, Pro
     deleted: sanitizeDeleted(body.deleted),
   };
 }
+
+/** A browser that wants reminders from the server. */
+export interface PushRegistration {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  days: number;
+  payments: boolean;
+  language: string;
+  locale: string;
+  currency: string;
+  timeZone: string;
+}
+
+/** The key browsers need to accept messages from this server. */
+export async function fetchPushKey(config: SyncConfig): Promise<string> {
+  const { publicKey } = await call(config, '/api/push');
+  if (typeof publicKey !== 'string') throw new SyncError('server');
+  return publicKey;
+}
+
+export async function registerPush(config: SyncConfig, registration: PushRegistration): Promise<void> {
+  await call(config, '/api/push', { method: 'PUT', body: registration });
+}
+
+export async function unregisterPush(config: SyncConfig, endpoint: string): Promise<void> {
+  await call(config, '/api/push', { method: 'DELETE', body: { endpoint } });
+}
+
+export async function testPush(config: SyncConfig, endpoint: string): Promise<void> {
+  await call(config, '/api/push/test', { method: 'POST', body: { endpoint } });
+}

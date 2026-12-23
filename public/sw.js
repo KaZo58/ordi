@@ -1,5 +1,5 @@
 // Ordi service worker: makes the web app installable and usable offline.
-// The app has no server API, so this only caches the app's own files.
+// It also shows the reminders that the user's Ordi server sends (see server/push.js).
 
 const CACHE = 'ordi-cache-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
@@ -57,5 +57,35 @@ self.addEventListener('fetch', (event) => {
           return response;
         }),
     ),
+  );
+});
+
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data.json();
+  } catch {
+    // Browsers require a notification for every message, so show a plain one.
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'Ordi', {
+      body: message.body,
+      tag: message.tag,
+      icon: './icons/icon-192.png',
+      data: { entry: message.entry },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const { entry } = event.notification.data ?? {};
+  const url = new URL(entry ? `./#/overview/edit/${encodeURIComponent(entry)}` : './#/overview', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then(async ([open]) => {
+      if (!open) return self.clients.openWindow(url);
+      await open.focus();
+      return open.navigate(url);
+    }),
   );
 });

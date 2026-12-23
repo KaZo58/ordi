@@ -79,6 +79,12 @@ export interface Settings {
   profile: string;
   /** Android app: look for a new version on GitHub once a day. */
   checkUpdates: boolean;
+  /** Remind of deadlines on this device. */
+  reminders: boolean;
+  /** Days before a deadline for the first reminder. */
+  reminderDays: number;
+  /** Also remind of payments. */
+  reminderPayments: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -87,6 +93,9 @@ export const DEFAULT_SETTINGS: Settings = {
   currency: 'EUR',
   profile: DEFAULT_PROFILE,
   checkUpdates: false,
+  reminders: false,
+  reminderDays: 30,
+  reminderPayments: false,
 };
 
 export const CURRENCIES: readonly string[] = [

@@ -2,7 +2,7 @@ import { AlertTriangle, CalendarClock, CalendarX, Plus, Repeat, Wallet, type Luc
 import { useMemo } from 'react';
 import { AppMark } from '../components/AppMark';
 import { EntryIcon } from '../components/EntryIcon';
-import { ProfileSwitch } from '../components/ProfileSwitch';
+import { ProfileLabel, ProfileSwitch } from '../components/ProfileSwitch';
 import { sampleEntries } from '../data/sample';
 import { typeLabel } from '../i18n';
 import {
@@ -24,7 +24,7 @@ const EVENT_ICON: Record<UpcomingKind, LucideIcon> = {
 const TOP_COUNT = 5;
 
 export function OverviewPage() {
-  const { entries: allEntries, visibleEntries: entries, today, t, fmt, mergeEntries, profile } = useStore();
+  const { entries: allEntries, visibleEntries: entries, today, t, fmt, mergeEntries, profile, profileList } = useStore();
 
   const sums = useMemo(() => totals(entries, today), [entries, today]);
   const events = useMemo(() => upcomingEvents(entries, today), [entries, today]);
@@ -43,9 +43,9 @@ export function OverviewPage() {
   if (entries.length === 0 && allEntries.length > 0) {
     return (
       <>
-        <ProfileSwitch />
+        <PageHead />
         <section className="empty-state">
-          <h1>{t('profile.empty')}</h1>
+          <h2>{t('profile.empty')}</h2>
           <p className="muted">{t('list.empty.hint')}</p>
           <AddButtons />
         </section>
@@ -61,7 +61,7 @@ export function OverviewPage() {
       );
     return (
       <section className="welcome">
-        <ProfileSwitch />
+        {profileList.length > 1 && <ProfileSwitch />}
         <AppMark size={64} />
         <h1>{t('overview.empty.title')}</h1>
         <p>{t('overview.empty.text')}</p>
@@ -84,14 +84,7 @@ export function OverviewPage() {
 
   return (
     <>
-      <ProfileSwitch />
-      <header className="page-head">
-        <h1>{t('overview.title')}</h1>
-        <button className="btn btn-primary btn-add" onClick={() => openNew('overview', 'contract')} aria-label={t('common.add')}>
-          <Plus size={20} aria-hidden="true" />
-          <span className="btn-add-label">{t('common.add')}</span>
-        </button>
-      </header>
+      <PageHead />
 
       <div className="overview-grid">
         <section className="card hero area-hero" aria-labelledby="hero-label">
@@ -194,6 +187,25 @@ export function OverviewPage() {
         )}
       </div>
     </>
+  );
+}
+
+function PageHead() {
+  const { t } = useStore();
+  return (
+    <header className="page-head">
+      <div>
+        <h1>{t('overview.title')}</h1>
+        <ProfileLabel />
+      </div>
+      <div className="page-actions">
+        <ProfileSwitch />
+        <button className="btn btn-primary btn-add" onClick={() => openNew('overview', 'contract')} aria-label={t('common.add')}>
+          <Plus size={20} aria-hidden="true" />
+          <span className="btn-add-label">{t('common.add')}</span>
+        </button>
+      </div>
+    </header>
   );
 }
 

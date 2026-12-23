@@ -1,5 +1,11 @@
 Ordi keeps your contracts, insurance policies and subscriptions in one place: what you pay each month, and when you have to cancel.
 
+## New in 0.6
+
+- **Reminders** before a cancellation deadline or the end of an entry, and before payments if you like. Switch them on under Settings > Reminders, on each device where you want them. The Android app works without a server. In a browser you need to be signed in to an Ordi server with version 0.6 or newer, which sends the reminders encrypted through the push service of the browser maker.
+- **Profile button** next to the button for adding entries.
+- **Notice at the top** while no server is connected and your entries are stored on this device only. You can close it.
+
 ## New in 0.5
 
 - **Update check in the Android app**: look for a new version under Settings > App updates, or turn on the automatic check once a day. It is off by default, because it contacts GitHub.

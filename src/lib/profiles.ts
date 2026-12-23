@@ -1,4 +1,4 @@
-import { ALL_PROFILES, DEFAULT_PROFILE, type Entry, type Profile } from '../types';
+import { ALL_PROFILES, DEFAULT_PROFILE, type Entry, type Profile } from '../types.ts';
 
 export interface ProfileOption {
   id: string;

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { EntryEditor } from './components/EntryEditor';
+import { LocalNotice } from './components/LocalNotice';
 import { Nav } from './components/Nav';
 import { ToastProvider } from './components/Toast';
 import { UpdateNotice } from './components/UpdateNotice';
@@ -8,11 +9,13 @@ import { useRoute } from './lib/router';
 import { ListPage } from './pages/ListPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { useReminders } from './state/reminders';
 import { useStore } from './state/store';
 
 export function App() {
   const route = useRoute();
   const { settings } = useStore();
+  useReminders();
 
   useEffect(() => {
     const apply = () => applyTheme(resolveTheme(settings.theme));
@@ -43,6 +46,7 @@ export function App() {
       <div className="shell">
         <Nav page={route.page} />
         <main className="main">
+          {route.page !== 'settings' && <LocalNotice />}
           {route.page === 'overview' && <UpdateNotice />}
           {route.page === 'overview' && <OverviewPage />}
           {route.page === 'settings' && <SettingsPage />}

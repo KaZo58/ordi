@@ -2,6 +2,7 @@ import { Contrast, Download, ExternalLink, Monitor, Moon, Sun, Trash2, Upload } 
 import { useRef, useState, type ChangeEvent } from 'react';
 import { AppMark } from '../components/AppMark';
 import { ProfileSettings } from '../components/ProfileSettings';
+import { ReminderSettings } from '../components/ReminderSettings';
 import { Segmented } from '../components/Segmented';
 import { SyncSettings } from '../components/SyncSettings';
 import { useToast } from '../components/Toast';
@@ -112,6 +113,8 @@ export function SettingsPage() {
         </section>
 
         <ProfileSettings />
+
+        <ReminderSettings />
 
         <section className="card" aria-labelledby="data-title">
           <h2 className="card-title" id="data-title">{t('settings.data')}</h2>

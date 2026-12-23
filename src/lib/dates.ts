@@ -1,4 +1,4 @@
-import type { ISODate, PeriodUnit } from '../types';
+import type { ISODate, PeriodUnit } from '../types.ts';
 
 // All date maths is done on plain calendar dates (no time, no time zone),
 // so daylight-saving changes can never shift a deadline by a day.

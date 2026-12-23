@@ -6,6 +6,10 @@
 //   POST   /api/sync                        send this device's data, receive the merged data
 //   POST   /api/logout
 //   POST   /api/account/password            change the own password
+//   GET    /api/push                      reminders in the browser: public key of this server,
+//   PUT    /api/push                      add or update a browser, remove it, send a test
+//   DELETE /api/push
+//   POST   /api/push/test
 //   GET    /api/accounts                    administrators: list, create, reset, delete
 //   POST   /api/accounts
 //   POST   /api/accounts/<id>/reset-password
@@ -18,7 +22,7 @@ import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { mergeState } from '../shared/merge.js';
 import { MAX_PASSWORD_LENGTH } from '../shared/password.js';
-import { AccountError, publicAccount } from './accounts.js';
+import { AccountError, publicAccount, sha256 } from './accounts.js';
 import { createAttempts } from './attempts.js';
 import { writeJson } from './files.js';
 
@@ -94,11 +98,12 @@ function sendJson(res, status, body) {
 /**
  * @param {object} options
  * @param {ReturnType<typeof import('./accounts.js').createAccounts>} options.accounts  already set up
+ * @param {ReturnType<typeof import('./reminders.js').createReminders>} options.reminders
  * @param {string | null} [options.staticDir]  built web app to serve (dist/)
  * @param {string} [options.version]
  * @param {number} [options.failureDelayMs]  pause before answering a wrong password or session
  */
-export function createOrdiServer({ accounts, staticDir = null, version = '', failureDelayMs = 500 }) {
+export function createOrdiServer({ accounts, reminders, staticDir = null, version = '', failureDelayMs = 500 }) {
   const webRoot = staticDir ? resolve(staticDir) : null;
   const attempts = createAttempts();
 
@@ -152,7 +157,7 @@ export function createOrdiServer({ accounts, staticDir = null, version = '', fai
   async function handleApi(req, res, path) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Max-Age', '86400');
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'OPTIONS') {
@@ -203,6 +208,15 @@ export function createOrdiServer({ accounts, staticDir = null, version = '', fai
         await pause();
         throw new AccountError(403, 'wrong_password');
       }
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (route === 'GET /api/push') return sendJson(res, 200, { publicKey: await reminders.publicKey() });
+    if (path === '/api/push' || route === 'POST /api/push/test') {
+      if (req.method === 'PUT') await reminders.subscribe(await readJson(req, SMALL_BODY_BYTES), account, sha256(key));
+      else if (req.method === 'DELETE') await reminders.unsubscribe((await readJson(req, SMALL_BODY_BYTES)).endpoint, account);
+      else if (req.method === 'POST' && path !== '/api/push') await reminders.test((await readJson(req, SMALL_BODY_BYTES)).endpoint, account);
+      else throw new AccountError(404, 'not_found');
       return sendJson(res, 200, { ok: true });
     }
 

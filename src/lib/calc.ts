@@ -1,6 +1,6 @@
-import type { BillingCycle, Category, Entry, ISODate } from '../types';
-import { CATEGORIES } from '../types';
-import { addDays, diffDays, nextByDays, nextByMonths, subtractPeriod } from './dates';
+import type { BillingCycle, Category, Entry, ISODate } from '../types.ts';
+import { CATEGORIES } from '../types.ts';
+import { addDays, diffDays, nextByDays, nextByMonths, subtractPeriod } from './dates.ts';
 
 /** Months per billing cycle; `weekly` is handled separately. */
 const CYCLE_MONTHS: Record<Exclude<BillingCycle, 'weekly'>, number> = {

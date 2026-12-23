@@ -1,4 +1,4 @@
-import type { TKey } from './en';
+import type { TKey } from './en.ts';
 
 export const de: Record<TKey, string> = {
   'app.name': 'Ordi',
@@ -232,6 +232,7 @@ export const de: Record<TKey, string> = {
   'profile.text': 'Trenne Einträge für verschiedene Personen oder Haushalte, zum Beispiel für deine Eltern oder eine zweite Wohnung.',
   'profile.default': 'Meine Einträge',
   'profile.one': 'Profil',
+  'profile.manage': 'Profile verwalten…',
   'profile.all': 'Alle Profile',
   'profile.switch': 'Einträge anzeigen von',
   'profile.name': 'Name des Profils',
@@ -245,6 +246,32 @@ export const de: Record<TKey, string> = {
   'profile.delete.synced': 'Es wird auch in deinem Konto und auf deinen anderen Geräten gelöscht.',
   'profile.deleted': 'Profil gelöscht',
   'profile.empty': 'Noch keine Einträge in diesem Profil',
+
+  'local.label': 'Hinweis zum Speicherort',
+  'local.text': 'Kein Server verbunden, nur auf diesem Gerät gespeichert.',
+  'local.action': 'Einrichten',
+  'local.close': 'Für 30 Tage ausblenden',
+
+  'reminder.title': 'Erinnerungen',
+  'reminder.on': 'An Fristen erinnern',
+  'reminder.on.hint.app': 'Eine Benachrichtigung auf diesem Handy ab {hour}:00 Uhr, bevor du kündigen musst oder ein Eintrag endet.',
+  'reminder.on.hint.web': 'Eine Benachrichtigung in diesem Browser ab {hour}:00 Uhr, bevor du kündigen musst oder ein Eintrag endet. Dein Ordi-Server schickt sie, auch wenn Ordi geschlossen ist.',
+  'reminder.busy': 'Einen Moment…',
+  'reminder.days': 'Erste Erinnerung',
+  'reminder.days.option': '{days} Tage vorher',
+  'reminder.days.hint': 'Du wirst 7 Tage und 1 Tag vorher noch einmal erinnert.',
+  'reminder.days.hint.short': 'Du wirst 1 Tag vorher noch einmal erinnert.',
+  'reminder.payments': 'Auch an Zahlungen',
+  'reminder.payments.hint': 'Einen Tag vor jedem Zahlungstermin.',
+  'reminder.payment': 'Zahlung von {amount}',
+  'reminder.test': 'Test senden',
+  'reminder.test.sent': 'Test gesendet',
+  'reminder.test.title': 'Erinnerungen funktionieren',
+  'reminder.test.body': 'So erinnert dich Ordi an Fristen.',
+  'reminder.problem.unsupported': 'Dieser Browser kann hier keine Erinnerungen anzeigen. Auf iPhone und iPad musst du Ordi zuerst zum Home-Bildschirm hinzufügen. Die Adresse muss mit https:// beginnen.',
+  'reminder.problem.noAccount': 'Im Browser brauchen Erinnerungen einen Server. Melde dich zuerst unter „Konto und Synchronisation“ an. Die Android-App kommt ohne aus.',
+  'reminder.problem.denied': 'Benachrichtigungen für Ordi sind blockiert. Erlaube sie in den Einstellungen deines Geräts oder Browsers.',
+  'reminder.problem.failed': 'Das hat nicht geklappt. Prüfe deine Verbindung und ob auf dem Server Ordi 0.6 oder neuer läuft.',
 
   'update.title': 'App-Updates',
   'update.check': 'Nach Updates suchen',
@@ -260,7 +287,7 @@ export const de: Record<TKey, string> = {
   'about.title': 'Über die App',
   'about.version': 'Version {version}',
   'about.privacy.title': 'Datenschutz',
-  'about.privacy.text': 'Ordi braucht kein Konto und hat kein Tracking, keine Werbung und keine Analyse-Dienste. Deine Daten verlassen dein Gerät nur, wenn du sie exportierst oder dich an einem Ordi-Server deiner Wahl anmeldest. Wer diesen Server betreibt, kann die dort gespeicherten Daten technisch lesen. Die Android-App kontaktiert GitHub nur, wenn du nach Updates suchst oder die automatische Suche einschaltest.',
+  'about.privacy.text': 'Ordi braucht kein Konto und hat kein Tracking, keine Werbung und keine Analyse-Dienste. Deine Daten verlassen dein Gerät nur, wenn du sie exportierst oder dich an einem Ordi-Server deiner Wahl anmeldest. Wer diesen Server betreibt, kann die dort gespeicherten Daten technisch lesen. Erinnerungen im Browser laufen verschlüsselt über den Push-Dienst des Browser-Herstellers. Die Android-App kontaktiert GitHub nur, wenn du nach Updates suchst oder die automatische Suche einschaltest.',
   'about.trademark.title': 'Marken',
   'about.trademark.text': 'Die in dieser App genannten Namen von Diensten und Unternehmen sind Marken ihrer jeweiligen Inhaber. Sie dienen nur dazu, zu beschreiben, auf welchen Dienst sich ein Eintrag bezieht. Ordi steht in keiner Verbindung zu diesen Unternehmen, wird von ihnen weder gesponsert noch unterstützt und verwendet ihre Logos nicht.',
   'about.oss.title': 'Open-Source-Lizenzen',

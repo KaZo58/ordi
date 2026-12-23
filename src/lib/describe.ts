@@ -1,7 +1,7 @@
 import type { Formatters, Translate } from '../i18n';
-import type { Entry, ISODate } from '../types';
-import { SOON_DAYS, isRunning, termInfo } from './calc';
-import { diffDays } from './dates';
+import type { Entry, ISODate } from '../types.ts';
+import { SOON_DAYS, isRunning, termInfo } from './calc.ts';
+import { diffDays } from './dates.ts';
 
 export type Tone = 'neutral' | 'soon' | 'ended';
 

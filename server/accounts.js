@@ -26,7 +26,7 @@ export class AccountError extends Error {
   }
 }
 
-const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const sameName = (a, b) => a.toLocaleLowerCase('en') === b.toLocaleLowerCase('en');
 
 async function hashPassword(password, salt = randomBytes(16).toString('hex')) {
@@ -138,9 +138,12 @@ export function createAccounts(dataDir) {
     },
 
     /** The account a session key belongs to, or null. */
-    async bySession(key) {
+    bySession(key) {
+      return this.bySessionHash(sha256(key));
+    },
+
+    async bySessionHash(hash) {
       const data = await read();
-      const hash = sha256(key);
       const session = data.sessions.find((s) => s.key === hash);
       return (session && data.accounts.find((a) => a.id === session.account)) || null;
     },

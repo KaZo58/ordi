@@ -1,7 +1,7 @@
 import { AlertTriangle, Ban, CalendarClock, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EntryIcon } from '../components/EntryIcon';
-import { ProfileSwitch } from '../components/ProfileSwitch';
+import { ProfileLabel, ProfileSwitch } from '../components/ProfileSwitch';
 import { Segmented } from '../components/Segmented';
 import { typeLabel } from '../i18n';
 import { isRunning, monthlyCost } from '../lib/calc';
@@ -75,20 +75,23 @@ export function ListPage({ category }: { category: Category }) {
 
   return (
     <>
-      <ProfileSwitch />
       <header className="page-head">
         <div>
           <h1>{t(`category.${category}`)}</h1>
+          <ProfileLabel />
           {rows.length > 0 && (
             <p className="muted page-sub">
               {t('list.summary', { count: running.length, amount: fmt.money(runningMonthly) })}
             </p>
           )}
         </div>
-        <button className="btn btn-primary btn-add" onClick={() => openNew(category, category)} aria-label={addLabel}>
-          <Plus size={20} aria-hidden="true" />
-          <span className="btn-add-label">{addLabel}</span>
-        </button>
+        <div className="page-actions">
+          <ProfileSwitch />
+          <button className="btn btn-primary btn-add" onClick={() => openNew(category, category)} aria-label={addLabel}>
+            <Plus size={20} aria-hidden="true" />
+            <span className="btn-add-label">{addLabel}</span>
+          </button>
+        </div>
       </header>
 
       {rows.length === 0 ? (

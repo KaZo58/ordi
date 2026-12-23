@@ -21,6 +21,10 @@ ENV NODE_ENV=production \
 COPY package.json LICENSE ./
 COPY server ./server
 COPY shared ./shared
+# The server shares the rules for deadlines and the texts with the app. Node runs TypeScript directly.
+COPY src/types.ts ./src/
+COPY src/lib ./src/lib
+COPY src/i18n ./src/i18n
 COPY --from=build /app/THIRD-PARTY-NOTICES.md ./
 COPY --from=build /app/dist ./dist
 COPY --from=build --chown=node:node /data /data

@@ -40,6 +40,7 @@
   and upcoming cancellation deadlines, renewals and payments.
 - **Deadlines worked out for you** from the end of the term, the notice period and the
   renewal period.
+- **Reminders** before a deadline, as a notification on your phone or in your browser.
 - **Three themes**: light, dark and pure black (for OLED screens), or follow the system.
 - **English by default**, German included. More languages are one file each.
 - **Profiles**: keep entries for different people or homes apart, such as your parents or a second
@@ -53,7 +54,19 @@
 Ordi runs as a **website** that can be installed as an app from the browser, and as a native
 **Android app** built from the same code.
 
-Ordi shows deadlines when you open it. It does not send notifications.
+### Reminders
+
+Switch them on under **Settings > Reminders**, on each device where you want them. Ordi then reminds you
+7 to 90 days before a cancellation deadline or the end of an entry, and again 7 days and 1 day before.
+Reminders for payments are optional. They arrive from 9:00 in the morning, for all profiles.
+
+- **Android app**: the phone plans the reminders itself. No server and no internet connection needed.
+- **Browser**: your own Ordi server sends them, so you have to be signed in, and the page must use HTTPS.
+  They also arrive while Ordi is closed. On iPhone and iPad, add Ordi to the Home Screen first.
+
+Browser reminders travel through the push service of the browser maker (Google, Mozilla, Apple or
+Microsoft). They are encrypted, so that service cannot read them. The server needs outgoing internet access
+for this.
 
 ## Android app
 
@@ -65,9 +78,9 @@ Ordi is also available as an Android app for version 8.0 and newer. It is not in
 3. To update, install the newer file over the old one. Your entries are kept. The app can look for new
    versions under **Settings > App updates**, on request or once a day.
 
-The app needs no permissions except internet access, which it only uses for
-your own sync server and, if you want, to look for updates on GitHub. The automatic check is off by
-default.
+The app uses internet access only for your own sync server and, if you want, to look for updates on GitHub.
+The automatic check is off by default. The app asks for permission to show notifications when you switch
+reminders on.
 Android's automatic cloud backup is switched off for Ordi, so your entries stay on the phone. Use the
 JSON backup in the settings, or your own server, before you change phones.
 
@@ -78,7 +91,7 @@ If you do not want to install an APK, open the website in Chrome and choose **In
 
 ## Run it from source
 
-Requirements: [Node.js](https://nodejs.org) 22.12 or newer. Download or clone this repository, then
+Requirements: [Node.js](https://nodejs.org) 22.18 or newer. Download or clone this repository, then
 run this in its folder:
 
 ```sh
@@ -149,7 +162,7 @@ docker compose logs ordi     # shows name and password after the first start
 
 To update, run `docker compose pull` and `docker compose up -d`. Your data is kept in the volume.
 
-**Without Docker** (Node.js 22.12 or newer):
+**Without Docker** (Node.js 22.18 or newer):
 
 ```sh
 npm install

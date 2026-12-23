@@ -1346,35 +1346,94 @@ textarea.input {
 
 /* ---------- Profiles, accounts ---------- */
 
+.page-actions {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+/* Like the "add" button: icon only on phones, with a name from 520px. */
 .profile-switch {
   position: relative;
   display: inline-flex;
   align-items: center;
-  max-width: 100%;
-  margin-bottom: 12px;
-}
-
-.profile-switch select {
-  appearance: none;
-  max-width: 100%;
-  min-height: 44px;
-  padding: 0 38px 0 40px;
+  justify-content: center;
+  gap: 8px;
+  width: 48px;
+  height: 48px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--surface);
   font-size: 15px;
   font-weight: 600;
-  text-overflow: ellipsis;
 }
 
-.profile-switch svg {
+.profile-switch:hover { background: var(--surface-2); }
+.profile-switch:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.profile-switch svg { flex: none; }
+.profile-switch-label, .profile-switch svg:not(:first-child) { display: none; }
+
+.profile-switch select {
   position: absolute;
-  color: var(--text-2);
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
 }
 
-.profile-switch svg:first-child { left: 14px; }
-.profile-switch svg:last-child { right: 14px; }
+.welcome .profile-switch { align-self: center; }
+
+@media (min-width: 520px) {
+  .profile-switch {
+    width: auto;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+  }
+
+  .profile-switch-label {
+    display: block;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .profile-switch svg:not(:first-child) { display: block; }
+  .profile-label { display: none; }
+}
+
+.local-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 14px;
+  padding: 0 2px 0 12px;
+  border-radius: 10px;
+  background: var(--warn-wash);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.local-notice > svg { flex: none; color: var(--warn-ink); }
+.local-notice p { flex: 1; padding: 6px 0; }
+.local-notice a { font-weight: 600; white-space: nowrap; }
+
+.local-notice-close {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.reminder-problem { margin-top: 10px; }
+.reminder-field { margin: 16px 0; }
 
 .manage-list {
   margin: 12px 0 16px;

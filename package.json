@@ -1,7 +1,7 @@
 {
   "name": "ordi",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "description": "Ordi - keep track of your contracts, insurance policies and subscriptions. Local-first, free, for web and Android.",
   "type": "module",
@@ -21,6 +21,7 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.2",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",

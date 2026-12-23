@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { MIN_PASSWORD_LENGTH } from '../shared/password.js';
 import { createAccounts } from './accounts.js';
 import { createOrdiServer } from './app.js';
+import { createReminders } from './reminders.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -70,12 +71,18 @@ if (created?.password) {
 const distDir = join(root, 'dist');
 const staticDir = existsSync(join(distDir, 'index.html')) ? distDir : null;
 
-const server = createOrdiServer({ accounts, staticDir, version });
+const reminders = createReminders({ dataDir, accounts });
+const server = createOrdiServer({ accounts, reminders, staticDir, version });
 server.listen(port, host, () => {
   console.log(`[ordi] Sync server ${version} listening on http://${host}:${port}`);
   console.log(`[ordi] Data folder: ${dataDir}`);
   console.log(staticDir ? '[ordi] Serving the web app from dist/' : '[ordi] dist/ not found: serving the sync API only');
 });
+
+const CHECK_REMINDERS_MS = 5 * 60_000;
+const checkReminders = () => reminders.check().catch((error) => console.error('[ordi] Reminders:', error));
+setInterval(checkReminders, CHECK_REMINDERS_MS).unref();
+void checkReminders();
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => server.close(() => process.exit(0)));
