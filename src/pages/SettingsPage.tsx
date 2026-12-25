@@ -1,4 +1,4 @@
-import { Contrast, Download, ExternalLink, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
+import { Contrast, Download, ExternalLink, Landmark, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { AppMark } from '../components/AppMark';
 import { ProfileSettings } from '../components/ProfileSettings';
@@ -11,6 +11,7 @@ import licenses from '../generated/licenses.json';
 import { LANGUAGE_NAMES } from '../i18n';
 import { todayISO } from '../lib/dates';
 import { saveTextFile } from '../lib/platform';
+import { pageHref } from '../lib/router';
 import { parseBackup, serializeBackup } from '../lib/storage';
 import { useStore } from '../state/store';
 import { useSync } from '../state/sync';
@@ -167,6 +168,17 @@ export function SettingsPage() {
         </section>
 
         <SyncSettings />
+
+        <section className="card" aria-labelledby="bank-card-title">
+          <h2 className="card-title" id="bank-card-title">{t('nav.bank')}</h2>
+          <p>{t('bank.card')}</p>
+          <div className="button-row">
+            <a className="btn" href={pageHref('bank')}>
+              <Landmark size={18} aria-hidden="true" />
+              {t('bank.open')}
+            </a>
+          </div>
+        </section>
 
         <UpdateSettings />
 

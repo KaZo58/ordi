@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAccounts } from './accounts.js';
 import { createOrdiServer } from './app.js';
 import { createAttempts } from './attempts.js';
+import { createBank } from './bank.js';
 
 const ADMIN_PASSWORD = 'correct horse battery';
 
@@ -36,7 +37,7 @@ const newDataDir = () => {
 async function start({ dataDir = newDataDir(), setUp = { password: ADMIN_PASSWORD } } = {}) {
   const accounts = createAccounts(dataDir);
   const created = await accounts.setUp(setUp);
-  const server = createOrdiServer({ accounts, staticDir: join(dir, 'web'), version: 'test', failureDelayMs: 0 });
+  const server = createOrdiServer({ accounts, bank: createBank({ dataDir, accounts }), staticDir: join(dir, 'web'), version: 'test', failureDelayMs: 0 });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   servers.push(server);
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -332,5 +333,30 @@ describe('web', () => {
     expect(await rawGet(base, '/../secret.txt')).toBe(404);
     expect(await rawGet(base, '/%2e%2e/secret.txt')).toBe(404);
     expect(await rawGet(base, '/assets/%2e%2e%2f%2e%2e%2fsecret.txt')).toBe(404);
+  });
+});
+
+describe('bank accounts', () => {
+  it('needs a session, and an administrator for the setup', async () => {
+    const s = await startWithAnna();
+    const anna = await s.signIn('Anna', s.annaPassword);
+    expect((await s.call('GET', '/api/bank')).status).toBe(401);
+    expect((await s.call('GET', '/api/bank/transactions')).status).toBe(401);
+    expect((await s.call('GET', '/api/bank', anna)).body).toEqual({ configured: false, refreshing: false, corrections: {}, connections: [] });
+    expect((await s.call('PUT', '/api/bank/setup', anna, {})).status).toBe(403);
+    expect((await s.call('DELETE', '/api/bank/setup', anna)).status).toBe(403);
+    expect((await s.call('PUT', '/api/bank/setup', s.admin, {})).body).toEqual({ error: 'bank_key' });
+    expect((await s.call('GET', '/api/bank/banks/DE', anna)).body).toEqual({ error: 'bank_not_set_up' });
+    expect((await s.call('POST', '/api/bank/refresh', anna)).status).toBe(409);
+  });
+
+  it('answers people who come back from the bank with a page', async () => {
+    const { base } = await start();
+    const res = await fetch(`${base}/api/bank/callback?state=%3Cscript%3E&code=x`);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
+    const page = await res.text();
+    expect(page).toContain('no longer valid');
+    expect(page).not.toContain('<script');
   });
 });

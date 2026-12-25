@@ -10,7 +10,7 @@ import { useToast } from './Toast';
 
 /** The website usually comes from the user's own server, so its address is a good suggestion. */
 function suggestedUrl(): string {
-  return isNative() ? '' : window.location.origin;
+  return isNative() ? '' : new URL('.', window.location.href).href.replace(/\/$/, '');
 }
 
 export function SyncSettings() {

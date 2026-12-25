@@ -30,7 +30,8 @@ export interface SyncConfig {
 export type SyncErrorKind =
   | 'invalidUrl' | 'unreachable' | 'notServer' | 'oldServer' | 'server'
   | 'signedOut' | 'wrongLogin' | 'wrongPassword' | 'weakPassword' | 'tooManyAttempts'
-  | 'nameTaken' | 'invalidName' | 'forbidden';
+  | 'nameTaken' | 'invalidName' | 'forbidden'
+  | 'bankNotSetUp' | 'bankKey' | 'bankAddress' | 'bankInactive' | 'bankTooMany' | 'bankFailed';
 
 export class SyncError extends Error {
   readonly kind: SyncErrorKind;
@@ -109,6 +110,12 @@ const SERVER_ERRORS: Record<string, SyncErrorKind> = {
   name_taken: 'nameTaken',
   invalid_name: 'invalidName',
   forbidden: 'forbidden',
+  bank_not_set_up: 'bankNotSetUp',
+  bank_key: 'bankKey',
+  bank_address: 'bankAddress',
+  bank_inactive: 'bankInactive',
+  bank_too_many: 'bankTooMany',
+  bank_failed: 'bankFailed',
 };
 
 interface Connection {
@@ -116,13 +123,13 @@ interface Connection {
   token?: string;
 }
 
-async function call(
+export async function call(
   { url, token }: Connection,
   path: string,
-  { method = 'GET', body }: { method?: string; body?: unknown } = {},
+  { method = 'GET', body, timeout = TIMEOUT_MS }: { method?: string; body?: unknown; timeout?: number } = {},
 ): Promise<Record<string, unknown>> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = window.setTimeout(() => controller.abort(), timeout);
   let response: Response;
   let answer: unknown;
   try {

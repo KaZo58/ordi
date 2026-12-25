@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { MIN_PASSWORD_LENGTH } from '../shared/password.js';
 import { createAccounts } from './accounts.js';
 import { createOrdiServer } from './app.js';
+import { createBank } from './bank.js';
 import { createReminders } from './reminders.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,7 +73,8 @@ const distDir = join(root, 'dist');
 const staticDir = existsSync(join(distDir, 'index.html')) ? distDir : null;
 
 const reminders = createReminders({ dataDir, accounts });
-const server = createOrdiServer({ accounts, reminders, staticDir, version });
+const bank = createBank({ dataDir, accounts });
+const server = createOrdiServer({ accounts, reminders, bank, staticDir, version });
 server.listen(port, host, () => {
   console.log(`[ordi] Sync server ${version} listening on http://${host}:${port}`);
   console.log(`[ordi] Data folder: ${dataDir}`);

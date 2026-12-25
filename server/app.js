@@ -10,6 +10,16 @@
 //   PUT    /api/push                      add or update a browser, remove it, send a test
 //   DELETE /api/push
 //   POST   /api/push/test
+//   GET    /api/bank                        bank accounts: connections, read only (server/bank.js)
+//   PUT    /api/bank/setup                  administrators: access to Enable Banking
+//   DELETE /api/bank/setup
+//   GET    /api/bank/banks/<country>        names of the banks
+//   POST   /api/bank/connect                address where the user signs in to the bank
+//   GET    /api/bank/callback               the user comes back from the bank (a page, no session)
+//   POST   /api/bank/refresh                fetch new transactions
+//   GET    /api/bank/transactions
+//   PUT    /api/bank/corrections            remember how payments to a company are sorted
+//   DELETE /api/bank/connections/<id>
 //   GET    /api/accounts                    administrators: list, create, reset, delete
 //   POST   /api/accounts
 //   POST   /api/accounts/<id>/reset-password
@@ -24,6 +34,8 @@ import { mergeState } from '../shared/merge.js';
 import { MAX_PASSWORD_LENGTH } from '../shared/password.js';
 import { AccountError, publicAccount, sha256 } from './accounts.js';
 import { createAttempts } from './attempts.js';
+import { bankPage } from './bank-page.js';
+import { CALLBACK_PATH, userHeaders } from './bank.js';
 import { writeJson } from './files.js';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
@@ -99,11 +111,12 @@ function sendJson(res, status, body) {
  * @param {object} options
  * @param {ReturnType<typeof import('./accounts.js').createAccounts>} options.accounts  already set up
  * @param {ReturnType<typeof import('./reminders.js').createReminders>} options.reminders
+ * @param {ReturnType<typeof import('./bank.js').createBank>} options.bank
  * @param {string | null} [options.staticDir]  built web app to serve (dist/)
  * @param {string} [options.version]
  * @param {number} [options.failureDelayMs]  pause before answering a wrong password or session
  */
-export function createOrdiServer({ accounts, reminders, staticDir = null, version = '', failureDelayMs = 500 }) {
+export function createOrdiServer({ accounts, reminders, bank, staticDir = null, version = '', failureDelayMs = 500 }) {
   const webRoot = staticDir ? resolve(staticDir) : null;
   const attempts = createAttempts();
 
@@ -167,6 +180,10 @@ export function createOrdiServer({ accounts, reminders, staticDir = null, versio
     }
     const route = `${req.method} ${path}`;
     if (route === 'POST /api/login') return signIn(req, res);
+    if (route === `GET ${CALLBACK_PATH}`) {
+      const answer = await bank.finish(new URL(req.url, 'http://localhost').searchParams, userHeaders(req));
+      return bankPage(res, answer);
+    }
 
     const key = /^Bearer (.{1,300})$/.exec(req.headers.authorization ?? '')?.[1];
     const account = key ? await accounts.bySession(key) : null;
@@ -220,6 +237,8 @@ export function createOrdiServer({ accounts, reminders, staticDir = null, versio
       return sendJson(res, 200, { ok: true });
     }
 
+    if (path === '/api/bank' || path.startsWith('/api/bank/')) return handleBank(req, res, path, account);
+
     // Everything below is for administrators.
     const match = /^\/api\/accounts(?:\/([\w-]{1,64})(\/reset-password)?)?$/.exec(path);
     if (match) {
@@ -232,10 +251,42 @@ export function createOrdiServer({ accounts, reminders, staticDir = null, versio
       if (id && reset && req.method === 'POST') return sendJson(res, 200, await accounts.resetPassword(id));
       if (id && !reset && req.method === 'DELETE') {
         await exclusive(id, () => accounts.remove(id));
+        await bank.forget(id);
         return sendJson(res, 200, { ok: true });
       }
     }
 
+    throw new AccountError(404, 'not_found');
+  }
+
+  async function handleBank(req, res, path, account) {
+    const route = `${req.method} ${path}`;
+    if (route === 'GET /api/bank') return sendJson(res, 200, await bank.status(account));
+    if (route === 'GET /api/bank/transactions') return sendJson(res, 200, { transactions: await bank.transactions(account) });
+    if (route === 'POST /api/bank/connect') {
+      return sendJson(res, 200, { url: await bank.connect(await readJson(req, SMALL_BODY_BYTES), account) });
+    }
+    if (route === 'POST /api/bank/refresh') {
+      await bank.refresh(account, userHeaders(req));
+      return sendJson(res, 202, { ok: true });
+    }
+    if (route === 'PUT /api/bank/corrections') {
+      await bank.correct(await readJson(req, SMALL_BODY_BYTES), account);
+      return sendJson(res, 200, { ok: true });
+    }
+    const [, country] = /^GET \/api\/bank\/banks\/([A-Z]{2})$/.exec(route) ?? [];
+    if (country) return sendJson(res, 200, { banks: await bank.banks(country) });
+    const [, connection] = /^DELETE \/api\/bank\/connections\/([\w-]{1,100})$/.exec(route) ?? [];
+    if (connection) {
+      await bank.disconnect(connection, account);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (path === '/api/bank/setup' && (req.method === 'PUT' || req.method === 'DELETE')) {
+      if (!account.admin) throw new AccountError(403, 'forbidden');
+      if (req.method === 'PUT') await bank.setUp(await readJson(req, SMALL_BODY_BYTES));
+      else await bank.removeSetup();
+      return sendJson(res, 200, { ok: true });
+    }
     throw new AccountError(404, 'not_found');
   }
 
