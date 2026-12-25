@@ -286,6 +286,9 @@ export const en = {
 
   'about.title': 'About',
   'about.version': 'Version {version}',
+  'about.license.title': 'Licence and source code',
+  'about.license.text': 'Ordi is free software under the GNU Affero General Public License, version 3. You may use, change and share it under these terms. It comes without any warranty.',
+  'about.license.source': 'Source code on GitHub',
   'about.privacy.title': 'Privacy',
   'about.privacy.text': 'Ordi needs no account and has no tracking, no ads and no analytics. Your data only leaves your device when you export it or sign in to an Ordi server of your choice. Whoever runs that server can technically read the data stored on it. Reminders in the browser pass, encrypted, through the push service of the browser maker. The Android app contacts GitHub only when you check for updates or turn on the automatic check.',
   'about.trademark.title': 'Trademarks',

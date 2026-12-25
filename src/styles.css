@@ -1295,6 +1295,13 @@ textarea.input {
   font-weight: 650;
 }
 
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 6px;
+}
+
 .licenses {
   margin-top: 12px;
   border-top: 1px solid var(--border);

@@ -346,7 +346,17 @@ legal or financial advice. Always check the terms of your contract.
 
 ## Licence
 
-Ordi is free software under the [MIT licence](LICENSE), © 2026 KaZo. You may use, change and share
-it, also commercially, as long as the copyright and licence notice stays with it.
+Ordi is free software under the [GNU Affero General Public License, version 3](LICENSE), © 2026 KaZo,
+with the additional terms in [NOTICE](NOTICE). In short:
+
+- You may use, change and share Ordi, also commercially.
+- Keep the copyright notice and name the author where users can see it: “Based on Ordi by KaZo”, with a
+  link to <https://github.com/KaZo58/ordi>.
+- Mark changed versions as changed.
+- If you pass on a version or let others use a changed one over a network, give them its complete
+  source code under the same licence.
+
+Only the licence text itself is binding. Versions up to and including 0.6.0 were published under the MIT
+licence.
 
 The open-source software used by Ordi keeps its own licences, see [Credits](#credits).

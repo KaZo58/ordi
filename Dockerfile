@@ -18,7 +18,7 @@ ENV NODE_ENV=production \
     PORT=8080 \
     HOST=0.0.0.0 \
     DATA_DIR=/data
-COPY package.json LICENSE ./
+COPY package.json LICENSE NOTICE ./
 COPY server ./server
 COPY shared ./shared
 # The server shares the rules for deadlines and the texts with the app. Node runs TypeScript directly.

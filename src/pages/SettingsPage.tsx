@@ -18,6 +18,9 @@ import { CURRENCIES, LANGUAGES, type Language, type ThemeSetting } from '../type
 
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
+/** Changed versions must link to their own source code here and keep "Based on Ordi by KaZo", see NOTICE. */
+const SOURCE_PAGE = 'https://github.com/KaZo58/ordi';
+
 export function SettingsPage() {
   const { entries, profiles, settings, t, updateSettings, mergeEntries, deleteAllEntries } = useStore();
   const toast = useToast();
@@ -178,6 +181,19 @@ export function SettingsPage() {
               </p>
             </div>
           </div>
+
+          <h3 className="about-title">{t('about.license.title')}</h3>
+          <p>© 2026 KaZo. {t('about.license.text')}</p>
+          <p className="about-links">
+            <a href={SOURCE_PAGE} target="_blank" rel="noreferrer noopener" className="link">
+              {t('about.license.source')}
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+            <a href={`${SOURCE_PAGE}/blob/main/LICENSE`} target="_blank" rel="noreferrer noopener" className="link">
+              {t('about.oss.licenseText')}
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </p>
 
           <h3 className="about-title">{t('about.privacy.title')}</h3>
           <p>{t('about.privacy.text')}</p>

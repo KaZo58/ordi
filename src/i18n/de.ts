@@ -286,6 +286,9 @@ export const de: Record<TKey, string> = {
 
   'about.title': 'Über die App',
   'about.version': 'Version {version}',
+  'about.license.title': 'Lizenz und Quellcode',
+  'about.license.text': 'Ordi ist freie Software unter der GNU Affero General Public License, Version 3. Du darfst Ordi unter diesen Bedingungen nutzen, ändern und weitergeben. Es gibt keine Gewährleistung.',
+  'about.license.source': 'Quellcode auf GitHub',
   'about.privacy.title': 'Datenschutz',
   'about.privacy.text': 'Ordi braucht kein Konto und hat kein Tracking, keine Werbung und keine Analyse-Dienste. Deine Daten verlassen dein Gerät nur, wenn du sie exportierst oder dich an einem Ordi-Server deiner Wahl anmeldest. Wer diesen Server betreibt, kann die dort gespeicherten Daten technisch lesen. Erinnerungen im Browser laufen verschlüsselt über den Push-Dienst des Browser-Herstellers. Die Android-App kontaktiert GitHub nur, wenn du nach Updates suchst oder die automatische Suche einschaltest.',
   'about.trademark.title': 'Marken',
