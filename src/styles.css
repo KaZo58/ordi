@@ -1792,3 +1792,27 @@ textarea.input {
   padding: 8px 20px;
   border-top: 1px solid var(--border);
 }
+
+.setup-step {
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.copy-lines {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.copy-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: 4px;
+}
+
+.copy-line .label { grid-column: 1 / -1; margin: 0; }
+.copy-line .code-line { margin-top: 2px; }
+
+.import-result { margin-top: 12px; font-weight: 600; }

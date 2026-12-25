@@ -1,5 +1,6 @@
-import { Landmark, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BankImport } from '../components/BankImport';
 import { BankConnect } from '../components/BankConnect';
 import { BankSetup } from '../components/BankSetup';
 import { BankSuggestions } from '../components/BankSuggestions';
@@ -9,30 +10,63 @@ import {
   disconnectBank, fetchBankStatus, fetchTransactions, refreshBank, removeBankSetup, saveCorrection,
   type BankConnection, type BankStatus, type Transaction,
 } from '../lib/bank';
+import { loadRules, saveRules, type Kind } from '../lib/recurring';
 import { pageHref } from '../lib/router';
 import { SyncError, type SyncConfig, type SyncErrorKind } from '../lib/sync';
+import { accountLabel, mergeTransactions } from '../lib/statement';
 import { useStore } from '../state/store';
 import { useSync } from '../state/sync';
 
 const POLL_MS = 3000;
 const PAGE_SIZE = 100;
 
+/** Transactions from files stay in memory until Ordi is closed, so that other pages can be opened in between. */
+let fromFiles: Transaction[] = [];
+
 export function BankPage() {
   const { t } = useStore();
   const { config } = useSync();
+  const [imported, setImported] = useState(fromFiles);
+  const change = (list: Transaction[]) => {
+    fromFiles = list;
+    setImported(list);
+  };
+  const files = <BankImport imported={imported} onChange={change} />;
+  if (config) return <Banks key={config.token} config={config} imported={imported} files={files} />;
   return (
     <>
-      {config ? <Banks key={config.token} config={config} /> : (
-        <>
-          <Head />
-          <section className="empty-state">
-            <Landmark size={48} strokeWidth={1.5} aria-hidden="true" />
-            <h2>{t('bank.noServer.title')}</h2>
-            <p className="muted">{t('bank.noServer.text')}</p>
-            <a className="btn btn-primary" href={pageHref('settings')}>{t('nav.settings')}</a>
-          </section>
-        </>
-      )}
+      <Head />
+      <div className="settings">
+        {files}
+        <section className="card" aria-labelledby="no-server-title">
+          <h2 className="card-title" id="no-server-title">{t('bank.noServer.title')}</h2>
+          <p>{t('bank.noServer.text')}</p>
+          <div className="button-row">
+            <a className="btn" href={pageHref('settings')}>{t('nav.settings')}</a>
+          </div>
+        </section>
+      </div>
+      <LocalAnalysis transactions={imported} />
+    </>
+  );
+}
+
+/** For files without a server: corrections are kept on this device. */
+function LocalAnalysis({ transactions }: { transactions: Transaction[] }) {
+  const [rules, setRules] = useState<Record<string, Kind>>(loadRules);
+  if (transactions.length === 0) return null;
+  return (
+    <>
+      <BankSuggestions
+        transactions={transactions}
+        corrections={rules}
+        onCorrect={async (key, kind) => {
+          const next = { ...rules, [key]: kind };
+          setRules(next);
+          saveRules(next);
+        }}
+      />
+      <Transactions list={transactions} connections={[]} refreshing={false} />
     </>
   );
 }
@@ -47,7 +81,7 @@ function Head({ children }: { children?: ReactNode }) {
   );
 }
 
-function Banks({ config }: { config: SyncConfig }) {
+function Banks({ config, imported, files }: { config: SyncConfig; imported: Transaction[]; files: ReactNode }) {
   const { t } = useStore();
   const { url, token } = config;
   const [status, setStatus] = useState<BankStatus | null>(null);
@@ -94,14 +128,27 @@ function Banks({ config }: { config: SyncConfig }) {
     await load();
   };
 
+  const all = useMemo(() => mergeTransactions(transactions, imported), [transactions, imported]);
+
   // Servers before version 0.7 do not know bank accounts and answer like a missing page.
   const problem = error && (
     <p className="field-error bank-error" role="alert">{t(error === 'notServer' ? 'bank.oldServer' : `sync.error.${error}`)}</p>
   );
-  if (!status) return <><Head />{problem ?? <p className="muted" role="status">{t('bank.loading')}</p>}</>;
+  if (!status) {
+    return (
+      <>
+        <Head />
+        {problem ?? <p className="muted" role="status">{t('bank.loading')}</p>}
+        {/* Files need no server, so they also work while it cannot be reached. */}
+        {problem && <div className="settings">{files}</div>}
+        {problem && <LocalAnalysis transactions={imported} />}
+      </>
+    );
+  }
 
   const admin = config.account?.admin === true;
   const connected = status.connections.length > 0;
+  const shown = connected || imported.length > 0;
   return (
     <>
       <Head>
@@ -114,6 +161,7 @@ function Banks({ config }: { config: SyncConfig }) {
       </Head>
       {problem}
       <div className="settings">
+        {!connected && files}
         {!status.configured && (admin ? <BankSetup config={config} onDone={load} /> : <p className="card">{t('bank.askAdmin')}</p>)}
         {status.connections.map((connection) => (
           <Connection
@@ -129,10 +177,11 @@ function Banks({ config }: { config: SyncConfig }) {
             {admin && <RemoveSetup onRemove={() => run(() => removeBankSetup(config))} />}
           </div>
         )}
+        {connected && files}
       </div>
-      {connected && (
+      {shown && (
         <BankSuggestions
-          transactions={transactions}
+          transactions={all}
           corrections={status.corrections}
           onCorrect={async (key, kind) => {
             await saveCorrection(config, key, kind);
@@ -140,7 +189,7 @@ function Banks({ config }: { config: SyncConfig }) {
           }}
         />
       )}
-      {connected && <Transactions list={transactions} status={status} />}
+      {shown && <Transactions list={all} connections={status.connections} refreshing={status.refreshing} />}
     </>
   );
 }
@@ -226,16 +275,24 @@ function Connection({ connection, onRemove }: { connection: BankConnection; onRe
   );
 }
 
-function Transactions({ list, status }: { list: Transaction[]; status: BankStatus }) {
+function Transactions({ list, connections, refreshing }: { list: Transaction[]; connections: BankConnection[]; refreshing: boolean }) {
   const { t, fmt } = useStore();
   const money = useMoney();
   const [query, setQuery] = useState('');
   const [account, setAccount] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  const accounts = status.connections.flatMap((c) =>
-    c.accounts.map((a) => ({ key: a.key, label: [c.bank, a.name || shortIban(a.iban)].filter(Boolean).join(' · ') })),
-  );
+  const accounts = useMemo(() => {
+    const connected = connections.flatMap((c) =>
+      c.accounts.map((a) => ({ key: a.key, label: [c.bank, a.name || shortIban(a.iban)].filter(Boolean).join(' · ') })),
+    );
+    const others = new Set(list.map((tx) => tx.account));
+    for (const { key } of connected) others.delete(key);
+    return [...connected, ...[...others].map((key) => {
+      const label = accountLabel(key);
+      return { key, label: label === key ? shortIban(key) : label };
+    })];
+  }, [connections, list]);
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return list.filter(
@@ -266,7 +323,7 @@ function Transactions({ list, status }: { list: Transaction[]; status: BankStatu
       </div>
       {visible.length === 0 ? (
         <p className="muted empty-note" role="status">
-          {t(status.refreshing ? 'bank.fetching' : list.length === 0 ? 'bank.empty' : 'list.noMatch')}
+          {t(refreshing ? 'bank.fetching' : list.length === 0 ? 'bank.empty' : 'list.noMatch')}
         </p>
       ) : (
         <ul className="card transactions">

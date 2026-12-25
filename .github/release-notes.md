@@ -1,5 +1,12 @@
 Ordi keeps your contracts, insurance policies and subscriptions in one place: what you pay each month, and when you have to cancel.
 
+## New in 0.7
+
+- **Suggestions from your bank transactions**: Ordi finds regular payments and sorts them into contracts, insurance and subscriptions. You choose what to add and can correct the sorting; Ordi remembers it.
+- **Transactions from a file**: works without a server. Download a CSV or CAMT file in your online banking and open it under Settings > Bank accounts. Ordi reads it on your device only and does not store it.
+- **Connected bank accounts** (optional): your own server fetches balances and transactions through Enable Banking, read only. The setup leads you through three steps. The server needs version 0.7.
+- **New licence**: from this version on, Ordi is published under the GNU AGPL 3.0 with author attribution. Earlier versions stay under the MIT licence.
+
 ## New in 0.6
 
 - **Reminders** before a cancellation deadline or the end of an entry, and before payments if you like. Switch them on under Settings > Reminders, on each device where you want them. The Android app works without a server. In a browser you need to be signed in to an Ordi server with version 0.6 or newer, which sends the reminders encrypted through the push service of the browser maker.

@@ -12,7 +12,6 @@ import {
 import { relativeDays } from '../lib/describe';
 import { openEdit, openNew, pageHref } from '../lib/router';
 import { useStore } from '../state/store';
-import { useSync } from '../state/sync';
 import { ALL_PROFILES, CATEGORIES, DEFAULT_PROFILE } from '../types';
 
 const EVENT_ICON: Record<UpcomingKind, LucideIcon> = {
@@ -193,7 +192,6 @@ export function OverviewPage() {
 
 function PageHead() {
   const { t } = useStore();
-  const { config } = useSync();
   return (
     <header className="page-head">
       <div>
@@ -201,11 +199,9 @@ function PageHead() {
         <ProfileLabel />
       </div>
       <div className="page-actions">
-        {config && (
-          <a className="btn btn-add bank-link" href={pageHref('bank')} aria-label={t('nav.bank')}>
-            <Landmark size={20} aria-hidden="true" />
-          </a>
-        )}
+        <a className="btn btn-add bank-link" href={pageHref('bank')} aria-label={t('nav.bank')}>
+          <Landmark size={20} aria-hidden="true" />
+        </a>
         <ProfileSwitch />
         <button className="btn btn-primary btn-add" onClick={() => openNew('overview', 'contract')} aria-label={t('common.add')}>
           <Plus size={20} aria-hidden="true" />

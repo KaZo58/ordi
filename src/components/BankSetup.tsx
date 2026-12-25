@@ -3,14 +3,20 @@ import { useState, type FormEvent } from 'react';
 import { callbackUrl, setUpBank } from '../lib/bank';
 import { SyncError, type SyncConfig, type SyncErrorKind } from '../lib/sync';
 import { useStore } from '../state/store';
+import { CopyLine } from './CopyLine';
 
 const MAX_KEY_BYTES = 8 * 1024;
+const STEPS = 3;
+/** What Enable Banking asks for. The form there is in English. */
+const PROJECT = 'https://github.com/KaZo58/ordi';
+const DESCRIPTION = 'Private, self-hosted app to view my own bank accounts';
 
 /** For the administrator: gives the server access to Enable Banking. */
 export function BankSetup({ config, onDone }: { config: SyncConfig; onDone: () => Promise<void> }) {
   const { t } = useStore();
   const [appId, setAppId] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SyncErrorKind | null>(null);
 
@@ -40,22 +46,41 @@ export function BankSetup({ config, onDone }: { config: SyncConfig; onDone: () =
     <section className="card" aria-labelledby="bank-setup-title">
       <h2 className="card-title" id="bank-setup-title">{t('bank.setup.title')}</h2>
       <p>{t('bank.setup.text')}</p>
-      <ol className="steps">
-        <li>
-          {t('bank.setup.step1')}{' '}
-          <a className="link" href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer noopener">
-            enablebanking.com
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
-        </li>
-        <li>
-          {t('bank.setup.step2')}
-          <code className="code-line">{callbackUrl(config)}</code>
-        </li>
-        <li>{t('bank.setup.step3')}</li>
-        <li>{t('bank.setup.step4')}</li>
-      </ol>
-      <form className="sync-form" onSubmit={submit}>
+      <h3 className="setup-step" aria-live="polite">{t('bank.setup.step', { step, count: STEPS })}: {t(`bank.setup.step${step as 1 | 2 | 3}`)}</h3>
+      {step === 1 && (
+        <>
+          <ol className="steps">
+            <li>
+              {t('bank.setup.open')}{' '}
+              <a className="link" href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer noopener">
+                enablebanking.com
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            </li>
+            <li>{t('bank.setup.choose')}</li>
+            <li>{t('bank.setup.fill')}</li>
+          </ol>
+          <div className="copy-lines">
+            <CopyLine label="Application name" value="Ordi" />
+            <CopyLine label="Allowed redirect URLs" value={callbackUrl(config)} />
+            <CopyLine label="Application description" value={DESCRIPTION} />
+            <CopyLine label="Privacy URL" value={PROJECT} />
+            <CopyLine label="Terms URL" value={`${PROJECT}/blob/main/LICENSE`} />
+          </div>
+          <p className="field-hint">{t('bank.setup.email')}</p>
+          <p>{t('bank.setup.register')}</p>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <ol className="steps">
+            <li>{t('bank.setup.activate')}</li>
+            <li>{t('bank.setup.link')}</li>
+          </ol>
+          <p className="field-hint">{t('bank.setup.twice')}</p>
+        </>
+      )}
+      {step === 3 && <form className="sync-form" onSubmit={submit}>
         <div className="field">
           <label className="label" htmlFor="bank-key">{t('bank.setup.key')}</label>
           <input
@@ -83,12 +108,19 @@ export function BankSetup({ config, onDone }: { config: SyncConfig; onDone: () =
         </div>
         {error && <p className="field-error" role="alert">{t(`sync.error.${error}`)}</p>}
         <div className="button-row">
+          <button type="button" className="btn" disabled={busy} onClick={() => setStep(2)}>{t('common.back')}</button>
           <button type="submit" className="btn btn-primary" disabled={busy || !file || !appId.trim()}>
             <FileKey size={18} aria-hidden="true" />
             {t(busy ? 'bank.setup.busy' : 'bank.setup.save')}
           </button>
         </div>
-      </form>
+      </form>}
+      {step < STEPS && (
+        <div className="button-row">
+          {step > 1 && <button className="btn" onClick={() => setStep(step - 1)}>{t('common.back')}</button>}
+          <button className="btn btn-primary" onClick={() => setStep(step + 1)}>{t('common.next')}</button>
+        </div>
+      )}
     </section>
   );
 }

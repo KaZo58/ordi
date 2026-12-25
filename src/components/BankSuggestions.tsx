@@ -42,7 +42,7 @@ export function BankSuggestions({ transactions, corrections, onCorrect }: {
     () => withoutExisting(found, entries).filter((s) => !hidden.includes(hiddenId(s))),
     [found, entries, hidden],
   );
-  if (found.length === 0) return null;
+  if (transactions.length === 0) return null;
 
   // Only what was recognised is chosen from the start.
   const choiceOf = (s: Suggestion): Choice => ({ category: s.category, type: s.type, selected: s.known && !s.uncertain, ...choices[s.id] });
@@ -115,7 +115,7 @@ export function BankSuggestions({ transactions, corrections, onCorrect }: {
   return (
     <section className="card suggestions" aria-labelledby="suggest-title">
       <h2 className="card-title" id="suggest-title">{t('suggest.title')}</h2>
-      <p>{t(open.length > 0 ? 'suggest.text' : 'suggest.none')}</p>
+      <p>{t(open.length > 0 ? 'suggest.text' : found.length > 0 ? 'suggest.none' : 'suggest.nothing')}</p>
       {groups.map((group) => (
         <div key={group.key} role="group" aria-label={group.title}>
           <h3 className="suggest-group">{group.title}</h3>

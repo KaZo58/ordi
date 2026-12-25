@@ -45,6 +45,8 @@
 - **English by default**, German included. More languages are one file each.
 - **Profiles**: keep entries for different people or homes apart, such as your parents or a second
   household, and view one profile or all of them together.
+- **Suggestions from your bank transactions**: from a file of your online banking, or automatically through
+  your own server. You decide what to add.
 - **Private by design**: no account needed, no tracking, no ads. Data stays on the device and can be
   exported and imported as a JSON backup.
 - **Optional sync with your own server**: keep phone and website in sync through a small Ordi
@@ -229,12 +231,16 @@ node server/index.js reset-password admin                     # without Docker
 
 ### Bank accounts
 
-Ordi can show balances and transactions of your bank accounts. Your server fetches them, read only,
+**Without a server**, open **Settings > Bank accounts** and choose a file with transactions that you
+downloaded in your online banking: CSV, CAMT or a ZIP archive with these. Ordi reads it on your device
+only and does not store it.
+
+**With your own server**, Ordi can show balances and transactions of your bank accounts. It fetches them, read only,
 through [Enable Banking](https://enablebanking.com), a licensed service that is free for your own
 accounts and individual non-commercial use. The server needs an HTTPS address.
 
-1. Sign in to Ordi as the administrator and open **Settings > Bank accounts**. The page shows the
-   redirect address you need in the next step.
+1. Sign in to Ordi as the administrator and open **Settings > Bank accounts**. Three steps lead
+   you through the setup, with the texts for the form at Enable Banking ready to copy.
 2. Create an account at Enable Banking and add an application of the type **Production**. Let the
    browser generate the key, and enter the redirect address.
 3. Choose **Activate by linking accounts** and link every account you want to see. Ordi can only
@@ -244,11 +250,11 @@ accounts and individual non-commercial use. The server needs an HTTPS address.
 Banks allow access for up to 180 days; after that, connect the bank again. How far back the
 transactions go depends on the bank. New ones are fetched when you press **Refresh**.
 
-Ordi also looks for regular payments in the transactions and suggests them as contracts, insurance
+In both cases, Ordi looks for regular payments in the transactions and suggests them as contracts, insurance
 or subscriptions. You choose which ones to add and can correct how they are sorted. Ordi
 remembers corrections. Companies it knows but that were paid only once, irregularly or not for a while
 are listed separately as uncertain. Payments between your connected accounts, shopping and savings plans are left
-out. This happens on your device; only your corrections are stored on your server.
+out. This happens on your device; only your corrections are stored, on your server if you have one.
 
 The key (`bank.json`) and the transactions (folder `bank`) are stored unencrypted in the data folder.
 The app does not keep transactions on the device, and they are not part of the JSON backup.

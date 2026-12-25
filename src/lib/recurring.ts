@@ -1,4 +1,4 @@
-import type { BillingCycle, Category, Entry, ISODate } from '../types';
+import { CATEGORIES, type BillingCycle, type Category, type Entry, type ISODate } from '../types';
 import type { Transaction } from './bank';
 import companyList from '../data/companies.json';
 import { diffDays } from './dates';
@@ -449,3 +449,24 @@ export function saveHidden(hidden: readonly string[]): void {
 }
 
 export const hiddenId = (suggestion: Suggestion) => hash(suggestion.id);
+
+// ---- Corrections by the user on a device without a server. With one they are kept there. ----
+
+const RULES_KEY = 'ordi.bankRules';
+
+export function loadRules(): Record<string, Kind> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(RULES_KEY) ?? '{}');
+    if (!raw || typeof raw !== 'object') return {};
+    return Object.fromEntries(Object.entries(raw).flatMap(([key, kind]: [string, Partial<Kind> | null]) =>
+      (kind && CATEGORIES.includes(kind.category as Category) && typeof kind.type === 'string'
+        ? [[key, { category: kind.category as Category, type: kind.type }]] : [])));
+  } catch {
+    return {};
+  }
+}
+
+/** Throws when the storage is full or blocked. */
+export function saveRules(rules: Readonly<Record<string, Kind>>): void {
+  localStorage.setItem(RULES_KEY, JSON.stringify(Object.fromEntries(Object.entries(rules).slice(-MAX_HIDDEN))));
+}
