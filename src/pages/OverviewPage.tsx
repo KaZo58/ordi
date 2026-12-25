@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarClock, CalendarX, Plus, Repeat, Wallet, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarX, Landmark, Plus, Repeat, Wallet, type LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { AppMark } from '../components/AppMark';
 import { EntryIcon } from '../components/EntryIcon';
@@ -199,6 +199,9 @@ function PageHead() {
         <ProfileLabel />
       </div>
       <div className="page-actions">
+        <a className="btn btn-add bank-link" href={pageHref('bank')} aria-label={t('nav.bank')}>
+          <Landmark size={20} aria-hidden="true" />
+        </a>
         <ProfileSwitch />
         <button className="btn btn-primary btn-add" onClick={() => openNew('overview', 'contract')} aria-label={t('common.add')}>
           <Plus size={20} aria-hidden="true" />

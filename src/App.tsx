@@ -6,6 +6,7 @@ import { ToastProvider } from './components/Toast';
 import { UpdateNotice } from './components/UpdateNotice';
 import { applyTheme, resolveTheme } from './lib/platform';
 import { useRoute } from './lib/router';
+import { BankPage } from './pages/BankPage';
 import { ListPage } from './pages/ListPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -49,8 +50,9 @@ export function App() {
           {route.page !== 'settings' && <LocalNotice />}
           {route.page === 'overview' && <UpdateNotice />}
           {route.page === 'overview' && <OverviewPage />}
+          {route.page === 'bank' && <BankPage />}
           {route.page === 'settings' && <SettingsPage />}
-          {route.page !== 'overview' && route.page !== 'settings' && (
+          {route.page !== 'overview' && route.page !== 'bank' && route.page !== 'settings' && (
             <ListPage key={route.page} category={route.page} />
           )}
         </main>

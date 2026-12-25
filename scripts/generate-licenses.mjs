@@ -89,7 +89,20 @@ function visit(name, fromDir, required) {
 
 for (const name of Object.keys(rootPackage.dependencies ?? {})) visit(name, root, true);
 
-const list = [...packages.values()].sort(
+const readText = (file) => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n').replace(/^\n+|\s+$/g, '');
+
+/** Data inside the app that npm does not know. */
+const DATA = [
+  {
+    name: 'name-suggestion-index',
+    version: '9.0.20261216',
+    license: 'BSD-3-Clause',
+    repository: 'https://github.com/osmlab/name-suggestion-index',
+    licenseText: readText('licenses/name-suggestion-index.txt'),
+  },
+];
+
+const list = [...packages.values(), ...DATA].sort(
   (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
 );
 
@@ -97,8 +110,6 @@ const unknown = list.filter((pkg) => pkg.license === 'UNKNOWN' || !pkg.licenseTe
 for (const pkg of unknown) {
   console.warn(`[licenses] ${pkg.name}@${pkg.version}: ${pkg.license === 'UNKNOWN' ? 'no licence declared' : 'no licence file found'}`);
 }
-
-const readText = (file) => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n').replace(/^\n+|\s+$/g, '');
 
 /** Licence texts used by the Android components, each one once. */
 const androidTexts = [...new Set(ANDROID_COMPONENTS.map((item) => item.file))].map((file) => {

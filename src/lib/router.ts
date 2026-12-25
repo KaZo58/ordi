@@ -4,11 +4,11 @@ import { CATEGORIES, type Category } from '../types';
 // Tiny hash router. Hash URLs work on any static host and inside the Android
 // WebView, and they make the Android back button close the editor.
 //
-//   #/overview            #/contract            #/settings
+//   #/overview            #/contract            #/bank            #/settings
 //   #/contract/new/contract                     #/overview/edit/<id>
 
-export type Page = 'overview' | Category | 'settings';
-export const PAGES: readonly Page[] = ['overview', ...CATEGORIES, 'settings'];
+export type Page = 'overview' | Category | 'bank' | 'settings';
+export const PAGES: readonly Page[] = ['overview', ...CATEGORIES, 'bank', 'settings'];
 
 export type EditorRoute = { mode: 'new'; category: Category } | { mode: 'edit'; id: string };
 
