@@ -106,7 +106,7 @@ const CONTRACTS: readonly Rule[] = [
   [/fernwaerme|heizkosten/, 'heating'],
   [/\b(erdgas|gasabschlag|gas)\b/, 'gas'],
   [/\bstrom|stadtwerk|\be\.on\b|\beon\b|vattenfall|\benbw\b|eprimo|lichtblick|naturstrom|\btibber\b|octopus energy|\byello\b|\benergie\b|\benergy\b/, 'electricity'],
-  [/wasserwerk|wasserverband|zweckverband.*wasser|abwasser/, 'water'],
+  [/wasserwerk|wasserbetriebe|wasserverband|zweckverband.*wasser|abwasser/, 'water'],
   [/abfall|muellabfuhr|entsorgung/, 'waste'],
   [/mobilfunk|congstar|aldi ?talk|drillisch|winsim|simplytel|premiumsim|klarmobil|fonic|lebara|fraenk|\bblau\b|\bo2\b|telefonica/, 'mobile'],
   [/\bdsl\b|glasfaser|\binternet|telekom|vodafone|1 ?(&|und|u\.) ?1|\bm-?net\b|netcologne|\bpyur\b|\bewe tel\b/, 'internet'],
@@ -132,6 +132,10 @@ const COMPANY_KIND: Record<keyof typeof companyList.companies, Kind> = {
   mobile: { category: 'contract', type: 'mobile' },
   internet: { category: 'contract', type: 'internet' },
   online: { category: 'subscription', type: 'software' },
+  gym: { category: 'contract', type: 'gym' },
+  education: { category: 'contract', type: 'education' },
+  storage: { category: 'contract', type: 'custom' },
+  membership: { category: 'contract', type: 'membership' },
   nonprofit: { category: 'subscription', type: 'donation' },
 };
 const COMPANIES = new Map(
@@ -139,15 +143,22 @@ const COMPANIES = new Map(
     names.map((name) => [name, COMPANY_KIND[group as keyof typeof COMPANY_KIND]] as const)),
 );
 
-/** Banks often add a branch or city. Names of one word are too ambiguous for that and must match exactly. */
-function findCompany(merchant: string): Kind | undefined {
-  const words = nameKey(merchant).split(' ');
+const SHOPS = new Map(companyList.shops.map((name) => [name, true] as const));
+
+/**
+ * Looks up a merchant in a list of names. Banks often add a branch or city, card payments after "//".
+ * Names of one word are too ambiguous for that and must match exactly.
+ */
+function lookUp<T>(names: ReadonlyMap<string, T>, merchant: string): T | undefined {
+  const words = nameKey(merchant.split('//')[0].replace(/['’`]/g, '')).split(' ');
   for (let count = words.length; count > 1; count -= 1) {
-    const kind = COMPANIES.get(words.slice(0, count).join(' '));
-    if (kind) return kind;
+    const found = names.get(words.slice(0, count).join(' '));
+    if (found) return found;
   }
-  return words.length === 1 ? COMPANIES.get(words[0]) : undefined;
+  return words.length === 1 ? names.get(words[0]) : undefined;
 }
+
+const isIgnored = (merchant: string, text: string) => IGNORED.test(fold(`${merchant} ${text}`)) || lookUp(SHOPS, merchant) === true;
 
 export interface Kind {
   category: Category;
@@ -161,7 +172,7 @@ export function classify(merchant: string, text: string): Kind | null {
   const subscription = find(SUBSCRIPTIONS);
   if (subscription) return { category: 'subscription', type: subscription };
   if (HEALTH_FUND.test(all) && !INSURER.test(all)) return { category: 'insurance', type: 'health' };
-  const company = findCompany(merchant);
+  const company = lookUp(COMPANIES, merchant);
   if (INSURER.test(all) || (company?.category === 'insurance' && company.type === 'custom')) {
     return { category: 'insurance', type: find(INSURANCE_TYPES) ?? 'custom' };
   }
@@ -330,7 +341,7 @@ export function findRecurring(
       const { cycle, list: paid } = rhythm;
       const last = paid[paid.length - 1];
       const { merchant, ruleKey, kind } = kindOf(key, last);
-      if (!kind && IGNORED.test(fold(`${merchant} ${last.text}`))) continue;
+      if (!kind && isIgnored(merchant, last.text)) continue;
       if (paid.length < (cycle === 'weekly' ? 4 : kind ? 2 : 3)) continue;
       // The last payment is too long ago: it has ended.
       if (diffDays(newest, last.date) > CYCLE_DAYS[cycle] * 1.5) continue;
@@ -357,7 +368,7 @@ export function findRecurring(
     const last = list[list.length - 1];
     if (certain || diffDays(newest, last.date) > UNCERTAIN_DAYS) continue;
     const { merchant, ruleKey, kind } = kindOf(key, last);
-    if (!kind || IGNORED.test(fold(`${merchant} ${last.text}`))) continue;
+    if (!kind || isIgnored(merchant, last.text)) continue;
     const dates = [...new Set(list.map((tx) => tx.date))];
     const cycle = findCycle(dates);
     found.push({

@@ -51,6 +51,8 @@ describe('findRecurring', () => {
     expect(find(
       weekly, income, dollars,
       every(1, 6, 30, 'REWE Markt 12'),
+      every(1, 6, 30, 'Alnatura//Musterstadt/DE'),
+      every(1, 6, 30, 'Hans im Glück'),
       every(1, 6, 100, 'Muster Bank', 'Sparplan Fonds'),
       every(1, 6, 9.99, 'Verein der Beispiele', '', '2025-10-01'),
       every(1, 6, 20, 'Max Beispiel', '', '2026-08-01'),
@@ -167,6 +169,13 @@ describe('classify', () => {
     ['Mainova AG', 'Kunde 123', 'contract', 'custom'],
     ['Lidl Connect', '', 'contract', 'mobile'],
     ['SOS-Kinderdorf e.V. München', '', 'subscription', 'donation'],
+    ['SWB', 'Abschlag', 'contract', 'custom'],
+    ['Berliner Wasserbetriebe', '', 'contract', 'water'],
+    ['INJOY', '', 'contract', 'gym'],
+    ['Studienkreis GmbH', '', 'contract', 'education'],
+    ['IG Metall Bezirk Nord', '', 'contract', 'membership'],
+    ['Helvetia', 'Hausrat', 'insurance', 'household'],
+    ['Knappschaft', '', 'insurance', 'health'],
   ])('%s %s', (name, text, category, type) => {
     const kind = classify(name, text);
     expect(kind).toEqual({ category, type });
